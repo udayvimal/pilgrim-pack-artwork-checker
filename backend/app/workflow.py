@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -37,6 +39,24 @@ class WorkflowError(Exception):
         self.status = status
 
 
+ALLOWED_FORMATS = {"PNG", "JPEG", "WEBP"}
+
+
+def validate_image(data: bytes) -> None:
+    if not data:
+        raise WorkflowError("The file is empty.")
+    if len(data) > settings.MAX_UPLOAD_MB * 1024 * 1024:
+        raise WorkflowError(f"The file is larger than {settings.MAX_UPLOAD_MB} MB.", 413)
+    try:
+        with Image.open(BytesIO(data)) as img:
+            img.verify()
+            fmt = img.format
+    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+        raise WorkflowError("That file is not an image we can read. Upload a PNG or JPG of the flat artwork.") from exc
+    if fmt not in ALLOWED_FORMATS:
+        raise WorkflowError(f"{fmt} files are not supported. Upload a PNG or JPG of the flat artwork.")
+
+
 def _aware(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=now().tzinfo)
 
@@ -61,6 +81,7 @@ def upload_version(db: Session, artwork: Artwork, user: User, data: bytes, filen
                    at: datetime | None = None) -> Version:
     if user.role not in UPLOAD_ROLES:
         raise WorkflowError("Only the design team can upload artwork versions.", 403)
+    validate_image(data)
     at = at or now()
     number = len(artwork.versions) + 1
     for old in artwork.versions:
