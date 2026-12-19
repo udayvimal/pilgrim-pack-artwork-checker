@@ -1,7 +1,3 @@
-"""The rule engine against the 12 numbered artworks and the revised A02.
-
-Expected problems were confirmed by looking at each artwork by eye.
-"""
 from pathlib import Path
 
 import pytest

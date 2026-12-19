@@ -1,28 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../api";
-import type { Artwork, User } from "../types";
+import { api } from "@/api";
+import type { Artwork, User } from "@/types";
 
 interface Product { code: string; name: string; net_quantity: string; mrp: number }
 
-export default function Upload({ user }: { user: User }) {
+interface UploadProps { user: User }
+
+const Upload = ({ user }: UploadProps) => {
   const nav = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [code, setCode] = useState("");
   const [product, setProduct] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : ""), [file]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const allowed = user.role === "designer" || user.role === "design_lead";
 
   useEffect(() => { api<Product[]>("/api/products").then(setProducts).catch(() => {}); }, []);
-  useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,4 +74,6 @@ export default function Upload({ user }: { user: User }) {
       </form>
     </div>
   );
-}
+};
+
+export default Upload;

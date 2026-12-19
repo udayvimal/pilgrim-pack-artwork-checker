@@ -1,4 +1,3 @@
-"""Captures README screenshots from the running app (python scripts/screenshots.py)."""
 from __future__ import annotations
 
 import json

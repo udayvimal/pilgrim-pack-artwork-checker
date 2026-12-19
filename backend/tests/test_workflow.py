@@ -1,4 +1,3 @@
-"""Approval workflow and audit chain through the API."""
 from pathlib import Path
 
 import pytest
@@ -49,19 +48,16 @@ def test_full_review_reject_then_approve(client):
     v1 = art["versions"][0]
     assert v1["waiting_on"] == "design_lead" and not v1["check_passed"]
 
-    # Approving a version with automated findings needs a comment.
     r = client.post(f"/api/versions/{v1['id']}/decision", json={"decision": "approve"}, headers=as_(client, "design_lead"))
     assert r.status_code == 400
     client.post(f"/api/versions/{v1['id']}/decision", json={"decision": "approve", "comment": "check MRP"}, headers=as_(client, "design_lead"))
     client.post(f"/api/versions/{v1['id']}/decision", json={"decision": "approve", "comment": "ok"}, headers=as_(client, "brand_manager"))
 
-    # Rejection without a comment is refused; with a comment it goes back to design.
     r = client.post(f"/api/versions/{v1['id']}/decision", json={"decision": "reject"}, headers=as_(client, "regulatory"))
     assert r.status_code == 400
     r = client.post(f"/api/versions/{v1['id']}/decision", json={"decision": "reject", "comment": "MRP must be 449"}, headers=as_(client, "regulatory"))
     assert r.json()["versions"][0]["status"] == "rejected"
 
-    # v2 restarts at step 1 and goes all the way.
     with open(ART / "A02_v2_Rosemary_Hair_Growth_Oil.png", "rb") as f:
         art = client.post(f"/api/artworks/{art['id']}/versions", files={"file": ("v2.png", f, "image/png")}, headers=as_(client, "designer")).json()
     v2 = art["versions"][0]
@@ -127,7 +123,6 @@ def test_audit_chain_detects_tampering(client):
                 json={"decision": "reject", "comment": "MRP wrong"}, headers=as_(client, "design_lead"))
     assert client.get("/api/audit/verify").json()["valid"] is True
 
-    # The ORM refuses edits outright.
     db = SessionLocal()
     from app.models import AuditEvent
     ev = db.query(AuditEvent).filter(AuditEvent.action == "rejected").one()

@@ -1,9 +1,3 @@
-"""OCR layer: turns an artwork image into words and lines with positions.
-
-Tesseract reads small print far better when the image is enlarged, so every
-image is upscaled 2x before OCR. Boxes are converted back to the original
-image's pixels so the frontend can draw them on the uploaded file.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -26,7 +20,7 @@ class Box:
         return {"x": self.x, "y": self.y, "w": self.w, "h": self.h}
 
     @staticmethod
-    def union(boxes: list["Box"]) -> "Box | None":
+    def union(boxes: list[Box]) -> Box | None:
         if not boxes:
             return None
         x0 = min(b.x for b in boxes)
@@ -58,7 +52,6 @@ class Line:
 
     @property
     def height(self) -> float:
-        """Median word height, a stable proxy for font size."""
         hs = sorted(w.box.h for w in self.words if w.text.strip())
         return float(hs[len(hs) // 2]) if hs else 0.0
 
@@ -84,15 +77,14 @@ class OcrResult:
         return sum(cs) / len(cs) if cs else 0.0
 
 
+# Front and back panels sit side by side; OCR them apart so lines never merge across the gutter.
 def _panel_split(img: Image.Image) -> list[tuple[str, int, int]]:
-    """Return (panel, x_start, x_end). Wide artworks hold a front and a back panel
-    side by side; OCR them separately so lines never merge across the gutter."""
     width, height = img.size
     if width < height * 1.1:
         return [("front", 0, width)]
     gray = img.convert("L")
     px = gray.load()
-    bg = px[3, 3]  # the margin around the panels is also the gutter colour
+    bg = px[3, 3]
     ys = range(0, height, 4)
 
     def is_gutter(x: int) -> bool:
@@ -132,10 +124,8 @@ def _overlaps(a: Box, b: Box) -> bool:
     return not (a.x + a.w < b.x or b.x + b.w < a.x or a.y + a.h < b.y or b.y + b.h < a.y)
 
 
+# psm 3 keeps reading order; psm 11 catches isolated text such as "200 ml" on a gradient.
 def _ocr_region(img: Image.Image, panel: str, x_off: int, y_off: int) -> list[Line]:
-    """Page mode (psm 3) keeps paragraphs and reading order. Sparse mode (psm 11)
-    then picks up isolated text that page mode skips, such as a net quantity
-    printed alone on a gradient at the bottom of a front panel."""
     w, h = img.size
     big = img.resize((w * SCALE, h * SCALE), Image.LANCZOS)
     grouped: dict[tuple[int, int, int], Line] = {}
@@ -161,9 +151,8 @@ def _ocr_region(img: Image.Image, panel: str, x_off: int, y_off: int) -> list[Li
     return lines
 
 
+# Dashed panel borders confuse Tesseract's layout analysis, so crop just inside them.
 def _panel_rect(img: Image.Image, x0: int, x1: int) -> tuple[int, int, int, int]:
-    """Bounding box of the panel inside [x0, x1), trimmed just inside its border.
-    Dashed panel borders confuse Tesseract's page layout analysis, so they are cut off."""
     gray = img.convert("L")
     px = gray.load()
     _, height = img.size
@@ -192,8 +181,6 @@ def read_image(data: bytes) -> OcrResult:
 
 
 def read_small_text(data: bytes, box: Box, scale: int = 6) -> str:
-    """Re-read one tiny line at high zoom. Used when a line is far smaller than the
-    body text, which is exactly where page-level OCR loses characters."""
     img = Image.open(BytesIO(data)).convert("RGB")
     pad = 6
     crop = img.crop((max(0, box.x - pad), max(0, box.y - pad), box.x + box.w + 3 * pad, box.y + box.h + pad))

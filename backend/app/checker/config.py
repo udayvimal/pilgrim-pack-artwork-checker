@@ -1,4 +1,3 @@
-"""Loads the rule sheet (rules.yaml) and the product master (CSV)."""
 from __future__ import annotations
 
 import csv

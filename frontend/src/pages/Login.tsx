@@ -1,5 +1,5 @@
-import { ROLE_LABELS, initials } from "../format";
-import type { User } from "../types";
+import { ROLE_LABELS, initials } from "@/format";
+import type { User } from "@/types";
 
 const ROLE_NOTES: Record<string, string> = {
   designer: "Uploads artworks and new versions",
@@ -10,7 +10,9 @@ const ROLE_NOTES: Record<string, string> = {
   print_vendor: "Step 5, confirms it is printable",
 };
 
-export default function Login({ users, onLogin }: { users: User[]; onLogin: (u: User) => void }) {
+interface LoginProps { users: User[]; onLogin: (u: User) => void }
+
+const Login = ({ users, onLogin }: LoginProps) => {
   return (
     <div className="flex min-h-screen items-center justify-center px-6">
       <div className="w-full max-w-lg">
@@ -37,4 +39,6 @@ export default function Login({ users, onLogin }: { users: User[]; onLogin: (u: 
       </div>
     </div>
   );
-}
+};
+
+export default Login;

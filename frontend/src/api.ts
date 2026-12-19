@@ -1,24 +1,24 @@
-import type { User } from "./types";
+import type { User } from "@/types";
 
 const KEY = "artwork-checker-user";
 
-export function getUser(): User | null {
+export const getUser = (): User | null => {
   try {
     const raw = localStorage.getItem(KEY);
     return raw ? (JSON.parse(raw) as User) : null;
   } catch {
     return null;
   }
-}
+};
 
-export function setUser(user: User | null) {
+export const setUser = (user: User | null) => {
   try {
     if (user) localStorage.setItem(KEY, JSON.stringify(user));
     else localStorage.removeItem(KEY);
   } catch {
     /* storage can be unavailable; the session simply won't persist */
   }
-}
+};
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const user = getUser();

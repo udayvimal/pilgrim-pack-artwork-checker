@@ -2,6 +2,8 @@ export type Role = "designer" | "design_lead" | "brand_manager" | "regulatory" |
 
 export interface User { id: number; name: string; role: Role; email: string }
 
+export interface Step { key: string; label: string }
+
 export interface Box { x: number; y: number; w: number; h: number }
 
 export interface Finding {
@@ -37,6 +39,7 @@ export interface Version {
   check_passed: boolean;
   error_count: number;
   warning_count: number;
+  problems?: string[];
   check?: { product_code: string | null; product_name: string | null; passed: boolean; ocr_confidence: number; findings: Finding[] };
   actions?: Action[];
 }
@@ -50,7 +53,7 @@ export interface Artwork {
   version_count: number;
   ready_version: number | null;
   versions?: Version[];
-  steps?: { key: string; label: string }[];
+  steps?: Step[];
 }
 
 export interface AuditEvent {
@@ -67,3 +70,5 @@ export interface AuditEvent {
 }
 
 export interface Verification { valid: boolean; events: number; broken_at: number | null; head?: string }
+
+export interface AuditResponse { verification: Verification; events: AuditEvent[] }

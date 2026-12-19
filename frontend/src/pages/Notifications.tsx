@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
-import { ROLE_LABELS, dateTime } from "../format";
-import type { User } from "../types";
+import { api } from "@/api";
+import { ROLE_LABELS, dateTime } from "@/format";
+import type { User } from "@/types";
 
 interface Message { id: number; at: string; to: User; subject: string; body: string; channel: string; delivered: boolean }
 
-export default function Notifications() {
+const Notifications = () => {
   const [rows, setRows] = useState<Message[] | null>(null);
   useEffect(() => { api<Message[]>("/api/outbox").then(setRows); }, []);
   return (
@@ -29,4 +29,6 @@ export default function Notifications() {
       </div>
     </div>
   );
-}
+};
+
+export default Notifications;

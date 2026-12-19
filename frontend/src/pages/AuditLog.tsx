@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api";
-import { ROLE_LABELS, dateTime } from "../format";
-import type { AuditEvent, Verification } from "../types";
+import { api } from "@/api";
+import { ROLE_LABELS, dateTime } from "@/format";
+import type { AuditEvent, AuditResponse } from "@/types";
 
 const ACTION_LABELS: Record<string, string> = {
   version_uploaded: "Version uploaded",
@@ -12,9 +12,9 @@ const ACTION_LABELS: Record<string, string> = {
   ready_to_print: "Ready to print",
 };
 
-export default function AuditLog() {
-  const [data, setData] = useState<{ verification: Verification; events: AuditEvent[] } | null>(null);
-  useEffect(() => { api<{ verification: Verification; events: AuditEvent[] }>("/api/audit").then(setData); }, []);
+const AuditLog = () => {
+  const [data, setData] = useState<AuditResponse | null>(null);
+  useEffect(() => { api<AuditResponse>("/api/audit").then(setData); }, []);
   if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
   const v = data.verification;
 
@@ -60,13 +60,15 @@ export default function AuditLog() {
       </div>
     </div>
   );
-}
+};
 
-function describe(e: AuditEvent): string {
+const describe = (e: AuditEvent): string => {
   const p = e.payload as Record<string, unknown>;
   if (e.action === "automated_check") return p.passed ? "Passed" : `Problems: ${(p.errors as string[]).join(", ")}`;
   if (e.action === "version_uploaded") return `v${p.version}`;
   if (e.action === "approved" || e.action === "rejected") return `${ROLE_LABELS[p.step as string] ?? p.step}${p.comment ? `: ${p.comment}` : ""}`;
   if (e.action === "ready_to_print") return `v${p.version} is final`;
   return "";
-}
+};
+
+export default AuditLog;
