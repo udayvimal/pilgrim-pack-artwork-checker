@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from . import audit, settings
 from .db import Base, engine, get_db
-from .models import AuditEvent, Artwork, Outbox, Product, User, Version, now
+from .models import Artwork, AuditEvent, Outbox, Product, User, Version, now
 from .workflow import STEP_LABELS, STEPS, WorkflowError, checker, decide, upload_version, waiting_on
 
 Base.metadata.create_all(engine)

@@ -36,11 +36,11 @@ const ArtworkDetail = ({ user }: ArtworkDetailProps) => {
   const warnings = findings.filter((f) => f.severity === "warning");
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link to="/" className="text-sm text-zinc-500 hover:text-zinc-900">← All artworks</Link>
+    <div>
+      <div className="border-b border-zinc-200 px-8 pb-4 pt-6">
+        <Link to="/" className="text-[13px] text-zinc-500 hover:text-zinc-900">← All artworks</Link>
         <div className="mt-2 flex items-center justify-between gap-6">
-          <h1 className="text-xl font-semibold">
+          <h1 className="page-title">
             {art.code} <span className="font-normal text-zinc-500">· {art.product_name ?? "Unknown product"}</span>
           </h1>
           {art.versions!.length > 1 && (
@@ -60,6 +60,7 @@ const ArtworkDetail = ({ user }: ArtworkDetailProps) => {
         </div>
       </div>
 
+      <div className="page-body">
       <div className="card space-y-4 p-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -117,6 +118,7 @@ const ArtworkDetail = ({ user }: ArtworkDetailProps) => {
       </div>
 
       <History art={art} />
+      </div>
     </div>
   );
 };
@@ -138,7 +140,7 @@ const ReviewPanel = ({ version, user, onDone }: ReviewPanelProps) => {
 
   const myTurn = user.role === version.waiting_on;
   const ownUpload = user.id === version.uploaded_by.id;
-  const blocked = !myTurn ? `Waiting on ${version.waiting_on_label} (${duration(version.in_step_seconds)} so far). Switch to that user at the top to review.`
+  const blocked = !myTurn ? `Waiting on ${version.waiting_on_label} (${duration(version.in_step_seconds)} so far). Use Switch at the bottom left to review as them.`
     : ownUpload ? "You uploaded this version, so you cannot review it." : "";
 
   const submit = async (decision: "approve" | "reject") => {
@@ -219,7 +221,7 @@ const History = ({ art }: HistoryProps) => {
       <ol className="relative ml-2 border-l border-zinc-200">
         {items.map((it) => (
           <li key={it.key} className="mb-4 ml-5 last:mb-0">
-            <span className={`absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-white ${it.tone === "good" ? "bg-accent-600" : it.tone === "bad" ? "bg-red-500" : "bg-zinc-400"}`} />
+            <span className={`absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-white ${it.tone === "good" ? "bg-emerald-600" : it.tone === "bad" ? "bg-red-500" : "bg-zinc-400"}`} />
             <div className="flex items-baseline justify-between gap-4">
               <span className="text-sm font-medium">{it.title}{it.who && <span className="font-normal text-zinc-500"> · {it.who}</span>}</span>
               <span className="shrink-0 text-xs tabular-nums text-zinc-400">{dateTime(it.at)}{it.waited != null && ` · took ${duration(it.waited)}`}</span>

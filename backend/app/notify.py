@@ -27,7 +27,7 @@ def send(db: Session, user: User, subject: str, body: str) -> Outbox:
                     s.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
                 s.send_message(msg)
             row.delivered = True
-        except Exception as exc:  # delivery problems must not block the review
+        except Exception as exc:  # noqa: BLE001 - delivery problems must not block the review
             log.warning("email to %s failed: %s", user.email, exc)
     log.info("notify %s: %s", user.email, subject)
     return row

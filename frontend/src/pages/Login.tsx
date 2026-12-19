@@ -17,8 +17,8 @@ const Login = ({ users, onLogin }: LoginProps) => {
     <div className="flex min-h-screen items-center justify-center px-6">
       <div className="w-full max-w-lg">
         <div className="mb-8">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-zinc-900 text-sm font-bold text-white">AC</span>
-          <h1 className="mt-5 text-2xl font-semibold tracking-tight">Pack artwork checker</h1>
+          <img src="/favicon.svg" alt="" className="h-9 w-9" />
+          <h1 className="mt-5 text-xl font-semibold tracking-tight">Pack artwork checker</h1>
           <p className="mt-1 text-sm text-zinc-500">Choose a demo user. Each role sees and can do only what its step allows.</p>
         </div>
         <div className="card divide-y divide-zinc-100">

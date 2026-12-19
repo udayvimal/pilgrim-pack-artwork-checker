@@ -14,14 +14,14 @@ export const StepTracker = ({ version, steps }: StepTrackerProps) => {
         const dot = rejected
           ? "border-red-500 bg-red-500 text-white"
           : done
-            ? "border-accent-600 bg-accent-600 text-white"
+            ? "border-emerald-600 bg-emerald-600 text-white"
             : current
               ? "border-zinc-900 bg-white text-zinc-900"
               : "border-zinc-200 bg-white text-zinc-400";
         return (
           <li key={s.key} className="relative flex flex-col items-center gap-1.5 text-center">
             {i > 0 && (
-              <span className={`absolute right-1/2 top-3.5 h-0.5 w-full -translate-y-1/2 ${done || current || rejected ? "bg-accent-600" : "bg-zinc-200"}`} />
+              <span className={`absolute right-1/2 top-3.5 h-0.5 w-full -translate-y-1/2 ${done || current || rejected ? "bg-emerald-600" : "bg-zinc-200"}`} />
             )}
             <span className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-semibold ${dot}`}>
               {rejected ? "✕" : done ? "✓" : i + 1}
