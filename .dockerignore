@@ -6,3 +6,4 @@ backend/storage
 backend/*.db
 .git
 .env
+**/.venv

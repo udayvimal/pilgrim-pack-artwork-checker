@@ -1,4 +1,3 @@
-"""REST API for the artwork checker and version tracker."""
 from __future__ import annotations
 
 import csv
@@ -41,8 +40,6 @@ def _aware(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=now().tzinfo)
 
 
-# ---------- serializers ----------
-
 def user_out(u: User | None) -> dict | None:
     return {"id": u.id, "name": u.name, "role": u.role, "email": u.email} if u else None
 
@@ -63,6 +60,7 @@ def version_out(v: Version, full: bool = False) -> dict:
         "check_passed": v.check_passed,
         "error_count": sum(1 for f in v.check.get("findings", []) if f["severity"] == "error"),
         "warning_count": sum(1 for f in v.check.get("findings", []) if f["severity"] == "warning"),
+        "problems": [f["error_type"] for f in v.check.get("findings", []) if f["severity"] == "error"],
     }
     if full:
         data["check"] = v.check
@@ -91,8 +89,6 @@ def artwork_out(a: Artwork, full: bool = False) -> dict:
         data["steps"] = [{"key": s, "label": STEP_LABELS[s]} for s in STEPS]
     return data
 
-
-# ---------- endpoints ----------
 
 @app.get("/api/health")
 def health():
@@ -206,7 +202,6 @@ def report_csv(version_id: int, db: Session = Depends(get_db)):
 
 @app.post("/api/check")
 async def quick_check(file: UploadFile = File(...), product_code: str | None = Form(None)):
-    """Stateless check of any artwork image. Nothing is stored."""
     return checker().check_bytes(await file.read(), product_code or None).to_dict()
 
 
@@ -237,7 +232,6 @@ def outbox(db: Session = Depends(get_db)):
              "body": o.body, "channel": o.channel, "delivered": o.delivered} for o in rows]
 
 
-# Serve the built frontend from the same origin when it exists (single container deploy).
 if settings.FRONTEND_DIST.exists():
     app.mount("/assets", StaticFiles(directory=settings.FRONTEND_DIST / "assets"), name="assets")
 

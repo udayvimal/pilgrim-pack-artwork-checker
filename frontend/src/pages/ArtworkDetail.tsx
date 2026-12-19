@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api } from "../api";
-import { ArtworkCanvas } from "../components/ArtworkCanvas";
-import { StatusBadge } from "../components/StatusBadge";
-import { StepTracker } from "../components/StepTracker";
-import { ROLE_LABELS, dateTime, duration } from "../format";
-import type { Artwork, User, Version } from "../types";
+import { api } from "@/api";
+import { ArtworkCanvas } from "@/components/ArtworkCanvas";
+import { StatusBadge } from "@/components/StatusBadge";
+import { StepTracker } from "@/components/StepTracker";
+import { dateTime, duration, problemLabel } from "@/format";
+import type { Artwork, User, Version } from "@/types";
 
-export default function ArtworkDetail({ user }: { user: User }) {
+interface ArtworkDetailProps { user: User }
+
+const ArtworkDetail = ({ user }: ArtworkDetailProps) => {
   const { id } = useParams();
   const [art, setArt] = useState<Artwork | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -34,112 +36,94 @@ export default function ArtworkDetail({ user }: { user: User }) {
   const warnings = findings.filter((f) => f.severity === "warning");
 
   return (
-    <div>
-      <div className="flex items-center gap-2 text-sm text-zinc-500">
-        <Link to="/" className="hover:text-zinc-900">Artworks</Link>
-        <span>/</span>
-        <span className="font-mono text-zinc-900">{art.code}</span>
-      </div>
-
-      <div className="mt-3 flex items-start justify-between gap-6">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">
+    <div className="space-y-6">
+      <div>
+        <Link to="/" className="text-sm text-zinc-500 hover:text-zinc-900">← All artworks</Link>
+        <div className="mt-2 flex items-center justify-between gap-6">
+          <h1 className="text-xl font-semibold">
             {art.code} <span className="font-normal text-zinc-500">· {art.product_name ?? "Unknown product"}</span>
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            {art.version_count} {art.version_count === 1 ? "version" : "versions"}
-            {art.ready_version ? ` · version ${art.ready_version} is the final, ready to print` : " · no version is ready to print yet"}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {art.versions!.map((v) => (
-            <button
-              key={v.id}
-              onClick={() => { setSelected(v.id); setActive(null); }}
-              className={`rounded-md border px-3 py-1.5 text-sm ${v.id === version.id ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"}`}
-            >
-              v{v.number}
-              {v.status === "ready_to_print" && <span className="ml-1.5 text-xs opacity-80">final</span>}
-            </button>
-          ))}
+          {art.versions!.length > 1 && (
+            <div className="flex items-center gap-1 text-sm">
+              <span className="mr-1 text-zinc-500">Version</span>
+              {art.versions!.map((v) => (
+                <button
+                  key={v.id}
+                  onClick={() => { setSelected(v.id); setActive(null); }}
+                  className={`rounded-md px-2.5 py-1 ${v.id === version.id ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100"}`}
+                >
+                  v{v.number}{v.status === "ready_to_print" && " ✓"}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-12 gap-6">
-        <section className="col-span-7 space-y-4">
-          <div className="card p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-medium">Version {version.number}</span>
-                <StatusBadge status={version.status} />
-              </div>
-              <span className="text-xs text-zinc-500">
-                Uploaded by {version.uploaded_by.name} · {dateTime(version.uploaded_at)}
-              </span>
-            </div>
-            <ArtworkCanvas src={`/api/versions/${version.id}/image`} findings={findings} active={active} onSelect={setActive} />
-            <p className="mt-2 font-mono text-[11px] text-zinc-400">sha256 {version.file_sha256.slice(0, 24)}…</p>
+      <div className="card space-y-4 p-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <StatusBadge status={version.status} />
+            <span className="text-sm text-zinc-600">
+              Version {version.number}, uploaded by {version.uploaded_by.name} on {dateTime(version.uploaded_at)}
+            </span>
           </div>
+          {(user.role === "designer" || user.role === "design_lead") && (
+            <NewVersion artworkId={art.id} onDone={(a) => { setArt(a); setSelected(a.versions![0].id); }} />
+          )}
+        </div>
+        <StepTracker version={version} steps={art.steps!} />
+        <ReviewPanel version={version} user={user} onDone={load} />
+      </div>
+
+      <div className="grid grid-cols-12 gap-6">
+        <section className="col-span-7">
+          <ArtworkCanvas src={`/api/versions/${version.id}/image`} findings={findings} active={active} onSelect={setActive} />
+          {findings.some((f) => f.box) && <p className="mt-2 text-xs text-zinc-500">Red boxes mark each problem. Click one to find it in the list.</p>}
         </section>
 
-        <section className="col-span-5 space-y-4">
-          <div className="card p-4">
-            <div className="label mb-4">Approval</div>
-            <StepTracker version={version} steps={art.steps!} />
-            <ReviewPanel version={version} user={user} onDone={load} />
-          </div>
-
+        <section className="col-span-5">
           <div className="card">
             <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3">
-              <div>
-                <div className="text-sm font-medium">Automated check</div>
-                <div className="text-xs text-zinc-500">
-                  {errors.length === 0 ? "Safe to print once every reviewer approves" : `${errors.length} ${errors.length === 1 ? "problem" : "problems"} to fix before print`}
-                  {version.check && ` · OCR confidence ${version.check.ocr_confidence}%`}
-                </div>
-              </div>
-              <div className="flex gap-1.5">
-                <a className="btn-secondary px-2 py-1 text-xs" href={`/api/versions/${version.id}/report.csv`}>CSV</a>
-                <a className="btn-secondary px-2 py-1 text-xs" href={`/api/versions/${version.id}/report.json`} target="_blank" rel="noreferrer">JSON</a>
-              </div>
+              <span className="text-sm font-semibold">
+                {errors.length === 0 ? "No problems found" : `${errors.length} ${errors.length === 1 ? "problem" : "problems"} found`}
+              </span>
+              <a className="text-sm text-zinc-600 underline hover:text-zinc-900" href={`/api/versions/${version.id}/report.csv`}>Download report</a>
             </div>
             <ul className="divide-y divide-zinc-100">
               {findings.map((f, i) => (
                 <li key={i}>
                   <button
                     onClick={() => setActive(active === i ? null : i)}
-                    className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-zinc-50 ${active === i ? "bg-zinc-50" : ""}`}
+                    className={`w-full px-4 py-3 text-left hover:bg-zinc-50 ${active === i ? "bg-red-50" : ""}`}
                   >
-                    <span className={`mt-0.5 h-fit shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${f.severity === "error" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
-                      {f.rule_id}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-mono text-xs font-medium text-zinc-900">{f.error_type}</span>
-                      <span className="mt-0.5 block text-sm text-zinc-600">{f.detail}</span>
-                      {f.panel && <span className="mt-1 block text-xs text-zinc-400">{f.panel} panel{f.box ? " · highlighted on the artwork" : ""}</span>}
-                    </span>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className={`text-sm font-medium ${f.severity === "error" ? "text-red-700" : "text-amber-800"}`}>{problemLabel(f.error_type)}</span>
+                      <span className="shrink-0 text-xs text-zinc-500">Rule {f.rule_id}</span>
+                    </div>
+                    <p className="mt-0.5 text-sm text-zinc-600">{f.detail}</p>
                   </button>
                 </li>
               ))}
               {findings.length === 0 && (
-                <li className="px-4 py-6 text-sm text-zinc-600">
-                  All mandatory declarations present, product details match the master, no banned claims.
+                <li className="px-4 py-4 text-sm text-zinc-600">
+                  Everything required is on the pack, the details match the product master, and no claims break the rules.
                 </li>
               )}
             </ul>
-            {warnings.length > 0 && <p className="border-t border-zinc-100 px-4 py-2 text-xs text-amber-800">Amber items are low-confidence reads for a human to verify, not errors.</p>}
+            {warnings.length > 0 && <p className="border-t border-zinc-100 px-4 py-2 text-xs text-amber-800">Amber items were hard to read. Check them by eye; they are not errors.</p>}
           </div>
-
-          {(user.role === "designer" || user.role === "design_lead") && <NewVersion artworkId={art.id} onDone={(a) => { setArt(a); setSelected(a.versions![0].id); }} />}
         </section>
       </div>
 
       <History art={art} />
     </div>
   );
-}
+};
 
-function ReviewPanel({ version, user, onDone }: { version: Version; user: User; onDone: () => void }) {
+interface ReviewPanelProps { version: Version; user: User; onDone: () => void }
+
+const ReviewPanel = ({ version, user, onDone }: ReviewPanelProps) => {
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -149,12 +133,12 @@ function ReviewPanel({ version, user, onDone }: { version: Version; user: User; 
       version.status === "ready_to_print" ? "Approved by every step. This version is final."
         : version.status === "rejected" ? "Rejected and sent back to design. A new version restarts approval from step 1."
           : "A newer version replaced this one.";
-    return <p className="mt-4 rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-600">{note}</p>;
+    return <p className="rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-600">{note}</p>;
   }
 
   const myTurn = user.role === version.waiting_on;
   const ownUpload = user.id === version.uploaded_by.id;
-  const blocked = !myTurn ? `Waiting on ${version.waiting_on_label} for ${duration(version.in_step_seconds)}. You are signed in as ${ROLE_LABELS[user.role]}.`
+  const blocked = !myTurn ? `Waiting on ${version.waiting_on_label} (${duration(version.in_step_seconds)} so far). Switch to that user at the top to review.`
     : ownUpload ? "You uploaded this version, so you cannot review it." : "";
 
   const submit = async (decision: "approve" | "reject") => {
@@ -171,26 +155,29 @@ function ReviewPanel({ version, user, onDone }: { version: Version; user: User; 
     }
   };
 
-  if (blocked) return <p className="mt-4 rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-600">{blocked}</p>;
+  if (blocked) return <p className="rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-600">{blocked}</p>;
 
   return (
-    <div className="mt-4 space-y-2">
+    <div className="space-y-2 rounded-md bg-zinc-50 p-3">
+      <p className="text-sm font-medium">Your turn: review as {version.waiting_on_label}</p>
       <textarea
-        className="input min-h-[72px]"
-        placeholder={version.check_passed ? "Comment (required to reject)" : "The automated check found problems. A comment is required to approve or reject."}
+        className="input min-h-[60px]"
+        placeholder={version.check_passed ? "Comment (needed to reject)" : "Problems were found, so a comment is needed to approve or reject."}
         value={comment}
         onChange={(e) => setComment(e.target.value)}
       />
       {error && <p className="text-sm text-red-700">{error}</p>}
       <div className="flex justify-end gap-2">
         <button className="btn-danger" disabled={busy} onClick={() => submit("reject")}>Reject</button>
-        <button className="btn-approve" disabled={busy} onClick={() => submit("approve")}>Approve as {version.waiting_on_label}</button>
+        <button className="btn-approve" disabled={busy} onClick={() => submit("approve")}>Approve</button>
       </div>
     </div>
   );
-}
+};
 
-function NewVersion({ artworkId, onDone }: { artworkId: number; onDone: (a: Artwork) => void }) {
+interface NewVersionProps { artworkId: number; onDone: (a: Artwork) => void }
+
+const NewVersion = ({ artworkId, onDone }: NewVersionProps) => {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -208,19 +195,17 @@ function NewVersion({ artworkId, onDone }: { artworkId: number; onDone: (a: Artw
     }
   };
   return (
-    <div className="card flex items-center justify-between px-4 py-3">
-      <div>
-        <div className="text-sm font-medium">Upload a new version</div>
-        <div className="text-xs text-zinc-500">Checked in seconds. Approval restarts from the design lead.</div>
-        {error && <div className="mt-1 text-xs text-red-700">{error}</div>}
-      </div>
+    <div className="flex items-center gap-2">
+      {error && <span className="text-xs text-red-700">{error}</span>}
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-      <button className="btn-secondary" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Checking…" : "Choose file"}</button>
+      <button className="btn-secondary" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Checking…" : "Upload new version"}</button>
     </div>
   );
-}
+};
 
-function History({ art }: { art: Artwork }) {
+interface HistoryProps { art: Artwork }
+
+const History = ({ art }: HistoryProps) => {
   const items = [...art.versions!].reverse().flatMap((v) => [
     { key: `u${v.id}`, at: v.uploaded_at, title: `Version ${v.number} uploaded`, who: v.uploaded_by.name, note: v.check_passed ? "Automated check passed" : `Automated check: ${v.error_count} ${v.error_count === 1 ? "problem" : "problems"}`, tone: "neutral", waited: null as number | null },
     ...(v.actions ?? []).map((a, i) => ({
@@ -229,8 +214,8 @@ function History({ art }: { art: Artwork }) {
     ...(v.status === "ready_to_print" ? [{ key: `r${v.id}`, at: v.actions?.[v.actions.length - 1]?.at ?? v.uploaded_at, title: `Version ${v.number} ready to print`, who: "", note: "All five approvals recorded", tone: "good", waited: null }] : []),
   ]);
   return (
-    <div className="mt-6 card p-4">
-      <div className="label mb-4">Version history</div>
+    <div className="card p-4">
+      <div className="mb-4 text-sm font-semibold">History</div>
       <ol className="relative ml-2 border-l border-zinc-200">
         {items.map((it) => (
           <li key={it.key} className="mb-4 ml-5 last:mb-0">
@@ -245,4 +230,6 @@ function History({ art }: { art: Artwork }) {
       </ol>
     </div>
   );
-}
+};
+
+export default ArtworkDetail;

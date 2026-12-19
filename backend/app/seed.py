@@ -1,11 +1,3 @@
-"""Loads demo users, the 8 products and the 13 given artworks.
-
-A02 also gets a realistic review history: version 1 rejected by Regulatory for the
-wrong MRP, version 2 approved through every step to ready to print. A few other
-artworks are part way through review so the dashboard shows real states.
-
-Run: python -m app.seed  (add --reset to start from an empty database)
-"""
 from __future__ import annotations
 
 import sys
@@ -56,7 +48,6 @@ def seed(reset: bool = False) -> None:
     files = {p.name.split("_")[0]: p for p in sorted(DATA.glob("A*.png")) if "_v2" not in p.name}
     v2_file = next(DATA.glob("A02_v2*.png"))
 
-    # Review plan: (artwork, [(role, decision, comment, hours after the previous step)]).
     plans = {
         "A02": [("design_lead", "approve", "Layout fine. Automated check flags MRP, over to brand.", 2),
                 ("brand_manager", "approve", "Claims match the approved list.", 5),
@@ -70,7 +61,6 @@ def seed(reset: bool = False) -> None:
         "A04": [("design_lead", "reject", "Remove 'Cures hair fall' and '100% guaranteed'. Not allowed claims.", 1)],
     }
 
-    # Build one timeline and replay it in time order, so the audit log reads chronologically.
     timeline = []
     for i, code in enumerate(files):
         t = start + timedelta(minutes=10 * i)

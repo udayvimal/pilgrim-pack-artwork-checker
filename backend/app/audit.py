@@ -1,4 +1,3 @@
-"""Hash-chained audit log."""
 from __future__ import annotations
 
 import hashlib

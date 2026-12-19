@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
-import { api, getUser, setUser } from "./api";
-import { ROLE_LABELS, initials } from "./format";
-import type { User } from "./types";
-import Dashboard from "./pages/Dashboard";
-import ArtworkDetail from "./pages/ArtworkDetail";
-import Upload from "./pages/Upload";
-import AuditLog from "./pages/AuditLog";
-import Notifications from "./pages/Notifications";
-import Login from "./pages/Login";
+import { api, getUser, setUser } from "@/api";
+import { ROLE_LABELS } from "@/format";
+import type { User } from "@/types";
+import Dashboard from "@/pages/Dashboard";
+import ArtworkDetail from "@/pages/ArtworkDetail";
+import Upload from "@/pages/Upload";
+import AuditLog from "@/pages/AuditLog";
+import Notifications from "@/pages/Notifications";
+import Login from "@/pages/Login";
 
 const NAV = [
   { to: "/", label: "Artworks", end: true },
@@ -17,7 +17,7 @@ const NAV = [
   { to: "/notifications", label: "Notifications" },
 ];
 
-export default function App() {
+const App = () => {
   const [user, setCurrent] = useState<User | null>(getUser());
   const [users, setUsers] = useState<User[]>([]);
 
@@ -34,12 +34,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-8 px-6">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-900 text-xs font-bold text-white">AC</span>
-            <span className="text-sm font-semibold">Artwork Checker</span>
-          </div>
+      <header className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
+          <span className="text-sm font-semibold">Pack Artwork Checker</span>
           <nav className="flex items-center gap-1">
             {NAV.map((n) => (
               <NavLink
@@ -54,26 +51,23 @@ export default function App() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3">
+          <label className="ml-auto flex items-center gap-2 text-sm text-zinc-500">
+            Signed in as
             <select
-              className="rounded-md border border-zinc-200 bg-white py-1.5 pl-2 pr-7 text-sm"
+              className="rounded-md border border-zinc-200 bg-white py-1.5 pl-2 pr-7 text-sm text-zinc-900"
               value={user.id}
               onChange={(e) => choose(users.find((u) => u.id === Number(e.target.value)) ?? null)}
-              aria-label="Switch user"
             >
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.name} · {ROLE_LABELS[u.role]}
+                  {u.name} ({ROLE_LABELS[u.role]})
                 </option>
               ))}
             </select>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-200 text-xs font-semibold text-zinc-700">
-              {initials(user.name)}
-            </span>
-          </div>
+          </label>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-6 py-8">
+      <main className="mx-auto max-w-6xl px-6 py-8">
         <Routes>
           <Route path="/" element={<Dashboard user={user} />} />
           <Route path="/artworks/:id" element={<ArtworkDetail user={user} />} />
@@ -84,4 +78,6 @@ export default function App() {
       </main>
     </div>
   );
-}
+};
+
+export default App;

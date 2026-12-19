@@ -1,10 +1,3 @@
-"""Approval workflow from rules.md section 4, enforced on the server.
-
-Order: design lead, brand manager, regulatory, quality, print vendor.
-A rejection needs a comment and sends the artwork back to design.
-A new version restarts at step 1. The uploader of a version cannot approve it.
-Only one version of an artwork can be ready to print.
-"""
 from __future__ import annotations
 
 import hashlib

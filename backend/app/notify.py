@@ -1,4 +1,3 @@
-"""Tells the next reviewer it is their turn: SMTP if configured, otherwise the outbox."""
 from __future__ import annotations
 
 import logging

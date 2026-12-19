@@ -1,11 +1,3 @@
-"""Writes output/check_results.csv for the 12 numbered artworks (A01 to A12).
-
-One row per problem. An artwork with no problems gets one NONE row.
-Warnings (NEEDS_MANUAL_CHECK) are not problems and are left out of this file;
-they are shown in the app and in each artwork's own report.
-
-Run from backend/: python scripts/generate_check_results.py
-"""
 from __future__ import annotations
 
 import csv
@@ -16,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.checker.engine import Checker  # noqa: E402
+from app.checker.engine import Checker
 
 ARTWORKS = ROOT / "data" / "artworks"
 OUT = ROOT.parent / "output" / "check_results.csv"

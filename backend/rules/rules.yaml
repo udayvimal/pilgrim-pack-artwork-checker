@@ -1,10 +1,7 @@
-# Pack labelling rules, translated from data/rules.md into checkable form.
 # Change wording, patterns or thresholds here; the engine has no per-artwork logic.
 
 version: 1
 
-# 1. Mandatory declarations. Patterns are case-insensitive regular expressions run
-# against the OCR text after common OCR slips are normalised (see ocr_fixes).
 mandatory:
   - id: "1.1"
     key: product_name
@@ -73,33 +70,23 @@ mandatory:
     title: Directions for use and cautions
     error_type: DIRECTIONS_OR_CAUTION_MISSING
 
-# Section headings that must appear and be spelled correctly (rules 1.11, 1.12, 2.2).
 headings:
   - DIRECTIONS
   - INGREDIENTS
   - CAUTION
 
-# 2. Legibility
 legibility:
-  # OCR box heights include ascenders and descenders, so MRP digits read a little
-  # shorter than mixed-case ingredient text even at the same point size. A value
-  # below this ratio means the text is clearly smaller.
+  # Digits read shorter than mixed-case text at the same point size, hence a ratio below 1.
   min_height_ratio: 0.7
 
-# 3. Claims
 claims:
-  # Rule 3.1: a printed claim passes if it matches an approved claim at or above this
-  # RapidFuzz token_set_ratio. Lower scores go to UNAPPROVED_CLAIM.
   approved_match_threshold: 85
   medical_words: [cure, cures, cured, treat, treats, treatment, heal, heals, healing, prevent, prevents, disease, diseases, medicine, medicinal, clinically proven]
   absolute_words: ['100%', guaranteed, guarantee, permanent, permanently, instant results, miracle]
 
-# Spelling (rule 2.2): a word that is close to, but not the same as, the master
-# spelling is a spelling error. Below this score it is treated as a different word.
 spelling:
   min_similarity: 80
 
-# OCR slips corrected before matching. These are reading errors, not label errors.
 ocr_fixes:
   '!': l
   '|': l
@@ -109,9 +96,7 @@ ocr_fixes:
   'Mig.': 'Mfg.'
   'Ralgad': 'Raigad'
 
-# Confidence below this on a line that decides a rule gives NEEDS_MANUAL_CHECK.
 min_line_confidence: 60
 
-# Approval workflow (rule 4). Order matters.
 workflow:
   steps: [design_lead, brand_manager, regulatory, quality, print_vendor]

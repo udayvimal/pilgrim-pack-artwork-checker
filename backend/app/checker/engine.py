@@ -1,9 +1,3 @@
-"""Rule engine: checks one artwork against rules.yaml and the product master.
-
-Every finding carries the rule it relates to, a plain-English detail and, where
-the text was found, a box on the original image. Fixed rules do all of the
-checking. Nothing here knows about specific artworks.
-"""
 from __future__ import annotations
 
 import re
@@ -22,7 +16,7 @@ class Finding:
     rule_id: str
     error_type: str
     detail: str
-    severity: str = "error"  # "error" blocks printing, "warning" asks for a human look
+    severity: str = "error"
     panel: str | None = None
     box: Box | None = None
 
@@ -43,7 +37,6 @@ class CheckResult:
     product_name: str | None
     findings: list[Finding] = field(default_factory=list)
     ocr_confidence: float = 0.0
-    ocr_text: str = ""
 
     @property
     def errors(self) -> list[Finding]:
@@ -62,8 +55,6 @@ class CheckResult:
             "findings": [f.to_dict() for f in self.findings],
         }
 
-
-# ---------- text helpers ----------
 
 def _fix(text: str, fixes: dict[str, str]) -> str:
     for bad, good in fixes.items():
@@ -86,7 +77,6 @@ def _strip_bullet(text: str) -> str:
 
 @dataclass
 class _L:
-    """A line with its OCR slips corrected, linked back to the original Line."""
     text: str
     src: Line
 
@@ -96,7 +86,6 @@ class _L:
 
 
 def _word_box(lines: list[_L], token: str) -> Box | None:
-    """Box around the words that spell `token` (one or more words) in the given lines."""
     target = _norm(token).split()
     if not target:
         return None
@@ -108,8 +97,6 @@ def _word_box(lines: list[_L], token: str) -> Box | None:
                 return Box.union([w.box for w in words[i: i + len(target)]])
     return None
 
-
-# ---------- the engine ----------
 
 class Checker:
     def __init__(self, rules: dict | None = None, products: list[Product] | None = None):
@@ -129,7 +116,7 @@ class Checker:
         ref_height = self._reference_height(sections.get("INGREDIENTS", []))
         product, title = self._identify(lines, product_code)
         result = CheckResult(product.code if product else None, product.name if product else None,
-                             ocr_confidence=ocr.mean_conf, ocr_text="\n".join(l.text for l in lines))
+                             ocr_confidence=ocr.mean_conf)
 
         if product is None:
             findings.append(Finding("1.1", "PRODUCT_NOT_IDENTIFIED",
@@ -150,10 +137,8 @@ class Checker:
         result.findings = self._dedupe(findings)
         return result
 
-    # --- structure ---
 
     def _sections(self, lines: list[_L]) -> dict[str, list[_L]]:
-        """Group back-panel lines under the heading they follow."""
         heads = self.rules["headings"]
         sections: dict[str, list[_L]] = {}
         current = None
@@ -194,7 +179,6 @@ class Checker:
             return next(p for p in self.products if p.code == best[2]), title
         return None, title
 
-    # --- 1.1 / 2.2 product name ---
 
     def _check_name(self, product: Product, title: list[_L]) -> list[Finding]:
         box = Box.union([l.box for l in title])
@@ -221,7 +205,6 @@ class Checker:
                 break
         return out
 
-    # --- 1.2 net quantity and 2.1 size ---
 
     def _check_quantity(self, product: Product, lines: list[_L], ref_height: float) -> list[Finding]:
         patterns = [re.compile(p, re.I) for p in self.rule_titles["1.2"]["patterns"]]
@@ -254,7 +237,6 @@ class Checker:
                                    "Net quantity is printed smaller than the ingredient list.", panel=l.src.panel, box=l.box))
         return out
 
-    # --- 1.3 / 1.4 MRP and 2.1 size ---
 
     def _check_mrp(self, product: Product, lines: list[_L], ref_height: float, data: bytes | None) -> list[Finding]:
         pat = re.compile(self.rule_titles["1.3"]["patterns"][0], re.I)
@@ -301,7 +283,6 @@ class Checker:
         hs = [w.box.h for w in line.src.words if re.search(token_re, w.text, re.I)]
         return float(max(hs)) if hs else line.src.height
 
-    # --- 1.5, 1.6, 1.7, 1.9 ---
 
     def _check_simple_fields(self, lines: list[_L]) -> list[Finding]:
         out = []
@@ -312,7 +293,6 @@ class Checker:
                 out.append(Finding(rid, rule["error_type"], f"Missing: {rule['title']}."))
         return out
 
-    # --- 1.8 ---
 
     def _check_manufacturer(self, lines: list[_L]) -> list[Finding]:
         rule = self.rule_titles["1.8"]
@@ -326,7 +306,6 @@ class Checker:
         return [Finding("1.8", "MANUFACTURER_DETAILS_MISSING",
                         'No "Manufactured by" name and address on the pack (a marketer address alone does not count).')]
 
-    # --- 1.10 ---
 
     def _check_customer_care(self, lines: list[_L]) -> list[Finding]:
         rule = self.rule_titles["1.10"]
@@ -340,7 +319,6 @@ class Checker:
                             "Only one customer care contact; the rule prefers both email and phone.", severity="warning")]
         return []
 
-    # --- 1.11 / 1.12 / 2.2 headings ---
 
     def _check_headings(self, lines: list[_L], sections: dict[str, list[_L]]) -> list[Finding]:
         out = []
@@ -367,7 +345,6 @@ class Checker:
                 out.append(Finding("1.12", f"{head}_TEXT_MISSING", f'The "{head.title()}" heading has no text under it.'))
         return out
 
-    # --- 1.11 ingredients, 2.2 ingredient spelling ---
 
     def _check_ingredients(self, product: Product, section: list[_L]) -> list[Finding]:
         if not section:
@@ -406,7 +383,6 @@ class Checker:
                                    panel="back", box=box))
         return out
 
-    # --- 3.1, 3.2, 3.3 claims ---
 
     def _check_claims(self, product: Product, lines: list[_L], title: list[_L]) -> list[Finding]:
         cfg = self.rules["claims"]
@@ -443,7 +419,6 @@ class Checker:
                                    panel=l.src.panel, box=l.box))
         return out
 
-    # --- confidence ---
 
     def _check_confidence(self, lines: list[_L]) -> list[Finding]:
         floor = self.rules["min_line_confidence"]

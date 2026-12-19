@@ -1,6 +1,8 @@
-import type { Version } from "../types";
+import type { Step, Version } from "@/types";
 
-export function StepTracker({ version, steps }: { version: Version; steps: { key: string; label: string }[] }) {
+interface StepTrackerProps { version: Version; steps: Step[] }
+
+export const StepTracker = ({ version, steps }: StepTrackerProps) => {
   const rejectedAt = version.status === "rejected" ? version.actions?.find((a) => a.decision === "reject")?.step : null;
   return (
     <ol className="grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
@@ -31,4 +33,4 @@ export function StepTracker({ version, steps }: { version: Version; steps: { key
       })}
     </ol>
   );
-}
+};

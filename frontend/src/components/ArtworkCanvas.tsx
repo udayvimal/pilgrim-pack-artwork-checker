@@ -1,14 +1,14 @@
 import { useState } from "react";
-import type { Finding } from "../types";
+import type { Finding } from "@/types";
 
-interface Props {
+interface ArtworkCanvasProps {
   src: string;
   findings: Finding[];
   active: number | null;
   onSelect: (i: number | null) => void;
 }
 
-export function ArtworkCanvas({ src, findings, active, onSelect }: Props) {
+export const ArtworkCanvas = ({ src, findings, active, onSelect }: ArtworkCanvasProps) => {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   return (
     <div className="relative overflow-hidden rounded-md border border-zinc-200 bg-zinc-100">
@@ -48,4 +48,4 @@ export function ArtworkCanvas({ src, findings, active, onSelect }: Props) {
         )}
     </div>
   );
-}
+};
