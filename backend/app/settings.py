@@ -16,3 +16,7 @@ SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SMTP_FROM = os.getenv("SMTP_FROM", "artwork-checker@example.com")
 APP_URL = os.getenv("APP_URL", "http://localhost:8000")
+MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "15"))
+
+NTFY_URL = os.getenv("NTFY_URL", "https://ntfy.sh")
+NTFY_TOPIC = os.getenv("NTFY_TOPIC", "")

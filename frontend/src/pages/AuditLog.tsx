@@ -20,17 +20,18 @@ const AuditLog = () => {
 
   return (
     <div>
-      <div className="flex items-end justify-between">
+      <div className="page-head">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Audit log</h1>
-          <p className="mt-1 text-sm text-zinc-500">Append-only. Each event stores the hash of the one before it, so a changed or deleted approval breaks the chain.</p>
+          <h1 className="page-title">Audit log</h1>
+          <p className="page-sub">Append-only. Each event stores the hash of the one before it, so a changed or deleted approval breaks the chain.</p>
         </div>
-        <div className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ring-1 ring-inset ${v.valid ? "bg-accent-50 text-accent-700 ring-accent-100" : "bg-red-50 text-red-700 ring-red-200"}`}>
-          <span className={`h-2 w-2 rounded-full ${v.valid ? "bg-accent-500" : "bg-red-500"}`} />
+        <div className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ring-1 ring-inset ${v.valid ? "bg-emerald-50 text-emerald-700 ring-emerald-100" : "bg-red-50 text-red-700 ring-red-200"}`}>
+          <span className={`h-2 w-2 rounded-full ${v.valid ? "bg-emerald-500" : "bg-red-500"}`} />
           {v.valid ? `Chain verified · ${v.events} events` : `Chain broken at event #${v.broken_at}`}
         </div>
       </div>
-      <div className="mt-6 card overflow-hidden">
+      <div className="page-body">
+      <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-zinc-100 text-left text-xs text-zinc-500">
@@ -57,6 +58,7 @@ const AuditLog = () => {
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );

@@ -40,11 +40,16 @@ const Upload = ({ user }: UploadProps) => {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="text-xl font-semibold tracking-tight">Upload a new artwork</h1>
-      <p className="mt-1 text-sm text-zinc-500">The file is checked against the labelling rules as soon as it is uploaded, then sent to the design lead.</p>
-      {!allowed && <p className="mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">Only the design team can upload artworks. Switch to a designer in the top bar.</p>}
-      <form onSubmit={submit} className="mt-6 card space-y-5 p-6">
+    <div>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Upload a new artwork</h1>
+          <p className="page-sub">The file is checked against the labelling rules as soon as it is uploaded, then sent to the design lead.</p>
+        </div>
+      </div>
+      <div className="page-body max-w-3xl">
+      {!allowed && <p className="mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">Only the design team can upload artworks. Use Switch at the bottom left to sign in as a designer.</p>}
+      <form onSubmit={submit} className="card space-y-5 p-6">
         <div className="grid grid-cols-2 gap-4">
           <label className="block">
             <span className="label">Artwork code</span>
@@ -72,6 +77,7 @@ const Upload = ({ user }: UploadProps) => {
           <button className="btn-primary" disabled={!allowed || !file || !code || busy}>{busy ? "Checking artwork…" : "Upload and check"}</button>
         </div>
       </form>
+      </div>
     </div>
   );
 };

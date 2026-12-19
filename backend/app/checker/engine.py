@@ -151,7 +151,7 @@ class Checker:
                     sections[current] = []
                     continue
             if current and l.src.panel == "back":
-                if re.match(r"^(net\s*q|mrp|batch|mfg|manufactured|marketed|customer)", text, re.I):
+                if re.match(r"^(net\s*q|mrp|batch|mfg|manufactured|marketed|customer)", text, re.IGNORECASE):
                     current = None
                     continue
                 sections[current].append(l)
@@ -207,7 +207,7 @@ class Checker:
 
 
     def _check_quantity(self, product: Product, lines: list[_L], ref_height: float) -> list[Finding]:
-        patterns = [re.compile(p, re.I) for p in self.rule_titles["1.2"]["patterns"]]
+        patterns = [re.compile(p, re.IGNORECASE) for p in self.rule_titles["1.2"]["patterns"]]
         found = []
         for l in lines:
             for pat in patterns:
@@ -239,7 +239,7 @@ class Checker:
 
 
     def _check_mrp(self, product: Product, lines: list[_L], ref_height: float, data: bytes | None) -> list[Finding]:
-        pat = re.compile(self.rule_titles["1.3"]["patterns"][0], re.I)
+        pat = re.compile(self.rule_titles["1.3"]["patterns"][0], re.IGNORECASE)
         ratio = self.rules["legibility"]["min_height_ratio"]
         out: list[Finding] = []
         hit = None
@@ -280,7 +280,7 @@ class Checker:
 
     @staticmethod
     def _token_height(line: _L, token_re: str) -> float:
-        hs = [w.box.h for w in line.src.words if re.search(token_re, w.text, re.I)]
+        hs = [w.box.h for w in line.src.words if re.search(token_re, w.text, re.IGNORECASE)]
         return float(max(hs)) if hs else line.src.height
 
 
@@ -289,7 +289,7 @@ class Checker:
         text = "\n".join(l.text for l in lines)
         for rid in ("1.5", "1.6", "1.7", "1.9"):
             rule = self.rule_titles[rid]
-            if not any(re.search(p, text, re.I | re.M) for p in rule["patterns"]):
+            if not any(re.search(p, text, re.IGNORECASE | re.MULTILINE) for p in rule["patterns"]):
                 out.append(Finding(rid, rule["error_type"], f"Missing: {rule['title']}."))
         return out
 
@@ -423,7 +423,7 @@ class Checker:
     def _check_confidence(self, lines: list[_L]) -> list[Finding]:
         floor = self.rules["min_line_confidence"]
         out = []
-        decisive = re.compile(r"(net\s*q|mrp|batch|mfg|use before|expiry|lic|ingredients|\d+\s*(ml|g)\b)", re.I)
+        decisive = re.compile(r"(net\s*q|mrp|batch|mfg|use before|expiry|lic|ingredients|\d+\s*(ml|g)\b)", re.IGNORECASE)
         for l in lines:
             if decisive.search(l.text) and l.src.conf < floor:
                 out.append(Finding("OCR", "NEEDS_MANUAL_CHECK",

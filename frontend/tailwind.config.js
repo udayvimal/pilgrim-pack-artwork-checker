@@ -4,12 +4,12 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: ["Inter Variable", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
       },
       colors: {
-        accent: { 50: "#eef6f2", 100: "#d5eadf", 500: "#2f7d5b", 600: "#256a4c", 700: "#1d553d" },
+        accent: { 50: "#eef2ff", 100: "#e0e7ff", 500: "#6366f1", 600: "#4f46e5", 700: "#4338ca" },
       },
+      boxShadow: { xs: "0 1px 2px 0 rgb(24 24 27 / 0.05)" },
     },
   },
   plugins: [],
