@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/api";
 import { duration, summariseProblems } from "@/format";
+import { UploadPanel } from "@/components/UploadPanel";
 import type { Artwork, User } from "@/types";
 
 type Filter = "all" | "in_review" | "rejected" | "ready";
@@ -15,9 +16,9 @@ const FILTERS: FilterOption[] = [
   { key: "ready", label: "Ready to print" },
 ];
 
-interface DashboardProps { user: User }
+interface DashboardProps { user: User; users: User[]; onSwitch: (u: User) => void }
 
-const Dashboard = ({ user }: DashboardProps) => {
+const Dashboard = ({ user, users, onSwitch }: DashboardProps) => {
   const nav = useNavigate();
   const [artworks, setArtworks] = useState<Artwork[] | null>(null);
   const [error, setError] = useState("");
@@ -46,7 +47,6 @@ const Dashboard = ({ user }: DashboardProps) => {
           <h1 className="page-title">Artworks</h1>
           <p className="page-sub">{artworks ? `${list.length} artworks · ${myTurn.length} ${isDesigner ? "sent back to you" : "waiting on you"}` : "Loading…"}</p>
         </div>
-        {(isDesigner || user.role === "design_lead") && <Link to="/upload" className="btn-primary">Upload artwork</Link>}
       </div>
       <div className="page-body">
 
@@ -55,6 +55,8 @@ const Dashboard = ({ user }: DashboardProps) => {
       {!artworks && !error && <p className="text-[13px] text-zinc-500">Loading artworks…</p>}
       {artworks && (
       <>
+      <UploadPanel user={user} users={users} codes={list.map((a) => a.code)} onSwitch={onSwitch} />
+
       <section>
         <h2 className="mb-2 text-sm font-semibold">
           {isDesigner ? "Sent back to you" : "Your turn to review"}{" "}

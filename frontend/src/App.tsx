@@ -75,7 +75,7 @@ const App = () => {
 
       <main className="min-w-0 flex-1 overflow-y-auto">
         <Routes>
-          <Route path="/" element={<Dashboard user={user} />} />
+          <Route path="/" element={<Dashboard user={user} users={users} onSwitch={choose} />} />
           <Route path="/artworks/:id" element={<ArtworkDetail user={user} />} />
           <Route path="/upload" element={<Upload user={user} />} />
           <Route path="/audit" element={<AuditLog />} />
