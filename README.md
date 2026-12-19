@@ -137,12 +137,14 @@ flowchart LR
     E -->|reject + comment| A
     E -->|all five approve| F[Ready to print]
     E --> G[Audit log<br/>SHA-256 chain]
+    E -.->|your turn| N[ntfy.sh push<br/>HTTP, retries]
 ```
 
 1. **Read** the artwork per panel, zooming into tiny text ([CHOICES §4](CHOICES.md)).
 2. **Check** every rule in `rules.md`, written as patterns and thresholds in [`rules.yaml`](backend/rules/rules.yaml). No LLM is involved ([why](CHOICES.md)).
 3. **Review** in order: design lead, brand manager, regulatory, quality, print vendor. Enforced on the server.
-4. **Prove** it: every event is chained to the one before, and `/api/audit/verify` recomputes the chain.
+4. **Notify** the next reviewer with a push through the [ntfy.sh](https://ntfy.sh) HTTP API. It is sent after the database commits, on a background thread, and retried on 429, 5xx or network errors. The result shows on the Notifications page.
+5. **Prove** it: every event is chained to the one before, and `/api/audit/verify` recomputes the chain.
 
 ---
 
@@ -161,6 +163,8 @@ flowchart LR
 | Never ready to print without every human approval | Status changes only after the print vendor approves step 5 |
 | Every finding says which rule | `rule_id` is required on every finding; tested on all 13 artworks |
 | Rules vs AI, explained | [CHOICES.md](CHOICES.md) and [BUILD_LOG.md](BUILD_LOG.md) |
+| Real third-party integration over HTTP | ntfy.sh push notifications, with retries and backoff ([`app/notify.py`](backend/app/notify.py), `tests/test_integrations.py`) |
+| Bad input handled | Empty, oversized (413) or non-image uploads, blank codes and unknown products are rejected before anything is stored |
 
 ---
 
@@ -228,7 +232,7 @@ docs/               brief.md · charts/ · screenshots/ · agent-guides/
 ## Quality Gates
 
 ```bash
-cd backend  && python -m pytest -q               # → 25 passed
+cd backend  && python -m pytest -q               # → 35 passed
 cd backend  && ruff check app scripts tests
 cd frontend && npm run lint && npm run build
 ```
@@ -239,6 +243,9 @@ cd frontend && npm run lint && npm run build
 - Tables are created at startup; Alembic migrations come before real data.
 - Flat digital artwork only, not photos of printed packs.
 - The live backend runs on a Railway trial; it goes offline if the trial ends without a paid plan.
+- Notifications are delivered on a background thread; a restart mid-delivery leaves the row marked not delivered (no retry worker yet).
+
+**Running cost:** $0 for AI (no LLM calls), $0 for Supabase, Vercel and ntfy (free tiers), and Railway at about $5 a month after the trial. Full breakdown, decisions and lessons are in [BUILD_LOG.md](BUILD_LOG.md).
 
 <div align="center">
 
