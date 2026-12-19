@@ -1,22 +1,57 @@
-# Pack Artwork Checker and Version Tracker
+# Pack Artwork Checker: Catch Label Errors Before Print, Track Every Approval
 
-A web app that checks a pack artwork against the labelling rules and the product master as soon as it is uploaded. It then moves each version through design lead, brand, regulatory, quality and print vendor approvals, keeping a tamper evident history. Every finding names the rule it breaks and is boxed on the artwork. Nothing becomes "ready to print" until all five people have approved it.
+<div align="center">
 
-![Dashboard](docs/screenshots/dashboard.png)
+**Upload a pack artwork and see within seconds whether it is safe to print, what is wrong and where.**
 
-## The problem
+*Every finding names the rule it breaks and is boxed on the artwork. Each version moves through five human approvals, and the history is hash-chained so nobody can quietly change an approval.*
 
-Pack artwork is reviewed over WhatsApp and email. Files get lost, nobody is sure which version is final, people don't know it's their turn, and every label is checked by eye. One missing net quantity, MRP or manufacturer address can stop a printed batch from being sold.
+## ▶ [Open the live demo → pack-artwork-checker.vercel.app](https://pack-artwork-checker.vercel.app)
 
-This app answers three questions for every artwork:
+[![Open the live demo](https://img.shields.io/badge/LIVE_DEMO-Open_the_app-4F46E5?style=for-the-badge)](https://pack-artwork-checker.vercel.app)
+[![API docs](https://img.shields.io/badge/API-Interactive_docs-16A34A?style=for-the-badge)](https://backend-production-3a977714.up.railway.app/docs)
+[![Real API responses](https://img.shields.io/badge/API-Real_responses-0EA5E9?style=for-the-badge)](#live-api-real-responses)
 
-1. **Is it safe to print, and if not, what is wrong and where?** An automated check runs in about 1.5 seconds per upload.
-2. **Which version is final, and who is it waiting on?** The app shows version history, the current step, the time spent in each step, and every approval or rejection with its comment.
-3. **Can the history be trusted?** Each audit event is hash chained to the one before it. Editing or deleting a past event breaks the chain, and the app shows that it is broken.
+**No password.** Pick any demo user: designer, design lead, brand manager, regulatory, quality or print vendor.
+
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-19_+_Vite-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![Tesseract](https://img.shields.io/badge/OCR-Tesseract_5-5A5A5A?style=flat-square)](https://github.com/tesseract-ocr/tesseract)
+[![Postgres](https://img.shields.io/badge/DB-Supabase_Postgres-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Tests](https://img.shields.io/badge/pytest-25_passing-2ea44f?style=flat-square)](backend/tests)
+[![No LLM](https://img.shields.io/badge/LLM_calls-none-71717A?style=flat-square)](CHOICES.md#1-checking-an-llm-reads-the-label--fixed-rules-plus-ocr)
+
+### 🔗 Deliverable Links
+
+| | Link |
+|---|---|
+| 🌐 **Live App** | **[pack-artwork-checker.vercel.app](https://pack-artwork-checker.vercel.app)** |
+| 📘 **API docs (Swagger)** | [backend-production-3a977714.up.railway.app/docs](https://backend-production-3a977714.up.railway.app/docs) |
+| 📄 **Required output** | [output/check_results.csv](output/check_results.csv) |
+| 📐 **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| 🧠 **Approach** | [APPROACH.md](APPROACH.md) |
+| ⚖ **Key Choices** | [CHOICES.md](CHOICES.md) |
+| 📝 **Build log** | [BUILD_LOG.md](BUILD_LOG.md) |
+
+</div>
+
+### ⏱ Try it in 60 seconds (live)
+
+1. Open **[the live app](https://pack-artwork-checker.vercel.app)** → click **Neha Iyer (Regulatory)**. Every artwork's problems are listed in plain words.
+2. Open **A07** → the misspelt words are boxed on the artwork, each citing rule 2.2.
+3. **Switch** (bottom left) → **Riya Sharma (Design lead)** → open **A03** → click **Reject** with no comment → refused. Add a comment → it goes back to design.
+4. Open **Audit log** → **Chain verified**.
+
+> The first request after a quiet spell can take a few seconds.
+
+---
 
 ## Results
 
-These come from `python scripts/generate_check_results.py` on the 13 artworks provided. The full output is in [`output/check_results.csv`](output/check_results.csv).
+`python scripts/generate_check_results.py` on the 12 numbered artworks → [`output/check_results.csv`](output/check_results.csv).
+
+<p align="center"><img src="docs/charts/problems_by_artwork.png" alt="Problems found per artwork, by rule section" width="760"></p>
 
 | Metric | Value |
 |---|---|
@@ -24,136 +59,189 @@ These come from `python scripts/generate_check_results.py` on the 13 artworks pr
 | False alarms on the correct artworks (A01, A02_v2, A08, A12) | **0** |
 | Findings that cite a rule from `rules.md` | **100%** |
 | Check time per artwork | about 1.5 s (Tesseract, CPU only) |
-| Tests | **25 passing** (checker on all 13 artworks, workflow, permissions, audit tamper) |
 
 | Artwork | What the checker reports | Rule |
 |---|---|---|
-| A01 | No problems | |
+| A01, A08, A12 | No problems | |
 | A02 | MRP printed as Rs 499, master says Rs 449 (A02_v2 fixes it and passes) | 1.3 |
 | A03 | No net quantity on either panel | 1.2 |
 | A04 | "Cures hair fall", "100% guaranteed results" | 3.2, 3.3 |
 | A05 | Ascorbyl Glucoside missing from the ingredient list | 1.11 |
 | A06 | No batch number, no expiry | 1.5, 1.7 |
 | A07 | "Niacinamde" in the product name and ingredients, "DIRECTONS" heading | 2.2 |
-| A08 | No problems | |
 | A09 | Hair oil labelled "200 g" instead of 200 ml | 1.2 |
 | A10 | No manufacturer address, licence number or customer care | 1.8, 1.9, 1.10 |
 | A11 | MRP printed far smaller than the ingredient text, no "inclusive of all taxes" | 2.1, 1.4 |
-| A12 | No problems | |
 
-| Finding boxed on the artwork | Tiny MRP caught (A11) |
-|---|---|
-| ![Findings](docs/screenshots/artwork_findings.png) | ![Small MRP](docs/screenshots/artwork_small_mrp.png) |
+---
 
-## How it works
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><b>Artworks: what is wrong and whose turn it is</b><br><img src="docs/screenshots/dashboard.png" alt="Dashboard"></td>
+<td width="50%"><b>Each problem boxed on the artwork, with its rule</b><br><img src="docs/screenshots/artwork_findings.png" alt="Findings on the artwork"></td>
+</tr>
+<tr>
+<td><b>Your turn: approve or reject, comment required</b><br><img src="docs/screenshots/review_panel.png" alt="Review panel"></td>
+<td><b>A 4 px MRP caught (A11, rule 2.1)</b><br><img src="docs/screenshots/artwork_small_mrp.png" alt="Tiny MRP"></td>
+</tr>
+<tr>
+<td><b>Hash-chained audit log, verified</b><br><img src="docs/screenshots/audit_log.png" alt="Audit log"></td>
+<td><b>Version history: who, when, why, how long</b><br><img src="docs/screenshots/version_history.png" alt="Version history"></td>
+</tr>
+</table>
+
+---
+
+## Live API: Real Responses
+
+Captured from the deployed API. Each card shows the exact request and what the server returned. Nothing here changes any data.
+
+**Checking and trust**
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/api/check.png" alt="POST /api/check"></td>
+<td width="50%"><img src="docs/screenshots/api/artworks.png" alt="GET /api/artworks"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/api/audit-verify.png" alt="GET /api/audit/verify"></td>
+<td><img src="docs/screenshots/api/health.png" alt="GET /api/health"></td>
+</tr>
+</table>
+
+**Rules enforced on the server**: every one of these is refused before anything is written
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/api/own-approval.png" alt="Designer approves own upload"></td>
+<td width="50%"><img src="docs/screenshots/api/out-of-turn.png" alt="Out of turn"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/api/reject-no-comment.png" alt="Reject without comment"></td>
+<td><img src="docs/screenshots/api/override-no-reason.png" alt="Approve failed check without reason"></td>
+</tr>
+</table>
+
+---
+
+## How It Works
 
 ```mermaid
 flowchart LR
     A[Upload v1, v2 ...] --> B[OCR<br/>Tesseract, per panel]
-    B --> C[Rule engine<br/>rules.yaml + product_master.csv]
+    B --> C[Rule engine<br/>rules.yaml + product master]
     C --> D[Findings<br/>rule id, detail, box]
-    D --> E[Review workflow<br/>5 steps in order]
+    D --> E[Review<br/>5 steps in order]
     E -->|reject + comment| A
-    E -->|all approve| F[Ready to print]
-    E --> G[Audit log<br/>SHA-256 hash chain]
-    E --> H[Notifications<br/>email or outbox]
+    E -->|all five approve| F[Ready to print]
+    E --> G[Audit log<br/>SHA-256 chain]
 ```
 
-1. **OCR** (`backend/app/checker/ocr.py`). The artwork is split into front and back panels at the gutter, trimmed inside the dashed border and scaled up 2x. Tesseract then reads it twice: once in paragraph mode to keep line order, and once in sparse mode to pick up isolated text such as "200 ml" on a coloured front. Lines too small to read cleanly are read again at 6x. Each word keeps its box and confidence, so findings can be drawn on the image.
-2. **Rule engine** (`backend/app/checker/engine.py`, `backend/rules/rules.yaml`). The engine first identifies the product from the largest text on the front, then checks every rule in `rules.md` against the product master:
-   - mandatory declarations 1.1 to 1.12
-   - net quantity and MRP size against ingredient text (2.1)
-   - spelling of the name, headings and ingredients with fuzzy matching (2.2)
-   - ingredient order
-   - claims against the approved list, plus banned medical and absolute words (3.1 to 3.3)
+1. **Read** the artwork per panel, zooming into tiny text ([CHOICES §4](CHOICES.md)).
+2. **Check** every rule in `rules.md`, written as patterns and thresholds in [`rules.yaml`](backend/rules/rules.yaml). No LLM is involved ([why](CHOICES.md)).
+3. **Review** in order: design lead, brand manager, regulatory, quality, print vendor. Enforced on the server.
+4. **Prove** it: every event is chained to the one before, and `/api/audit/verify` recomputes the chain.
 
-   Patterns, thresholds and word lists live in YAML, so they can change without touching code. Any decisive line read with low confidence is flagged `NEEDS_MANUAL_CHECK` instead of being guessed.
-3. **Workflow** (`backend/app/workflow.py`). Versions move through the five steps of rules.md section 4 in order:
-   - A rejection needs a comment and sends the artwork back to design.
-   - A new version supersedes the old one and restarts from step 1.
-   - The uploader cannot approve their own version.
-   - Only one version can be ready to print at a time.
-   - Approving a version that failed the automated check needs a written reason.
-   - All of these rules are enforced on the server, not in the UI.
-4. **Audit log** (`backend/app/audit.py`). This is an append only table: the ORM refuses updates and deletes, and each row stores `sha256(previous hash + event)`. `GET /api/audit/verify` recomputes the whole chain.
-5. **Notifications** (`backend/app/notify.py`). The next reviewer is told when it's their turn, and the designer is told about a rejection. Messages go by SMTP when `SMTP_HOST` is set. Otherwise they appear in the in-app outbox.
-6. **Frontend** (`frontend/`). React, TypeScript and Tailwind. It has a dashboard with "waiting on you", artwork review with boxed findings, a step tracker, version history with time per step, upload, the audit log and notifications.
+---
 
-| Version history with who, when and how long | Hash chained audit log |
+## How Each Requirement Is Met
+
+| The brief asks for | Where it is |
 |---|---|
-| ![Version history](docs/screenshots/version_history.png) | ![Audit log](docs/screenshots/audit_log.png) |
-
-## Requirement to feature
-
-| Brief asks for | Where it is |
-|---|---|
-| Know within minutes if an artwork is safe to print | Check runs on upload; findings boxed on the image with the rule id |
-| Export a check report for any artwork | `GET /api/versions/{id}/report.csv` and `.json`, buttons on every version |
-| Full version history, who approved or rejected and why | Version tabs and history timeline on each artwork |
-| Who it's waiting on and how long each step took | Dashboard "waiting on" and "time in step"; "took 3h" on each action |
-| History can be trusted | Hash chained, append only audit log with a verify endpoint |
-| Upload an artwork we haven't seen | `POST /api/check` or the Upload page; product is identified from the artwork |
-| Designer cannot approve their own artwork | Server returns 403; covered by tests |
+| Know within minutes if an artwork is safe to print, and what is wrong where | Check runs on upload in about 1.5 s; problems boxed on the image with the rule |
+| Export a check report for any artwork | **Download report** on every version: `GET /api/versions/{id}/report.csv` and `.json` |
+| `output/check_results.csv` (`artwork,error_type,detail`) | [output/check_results.csv](output/check_results.csv), regenerated by `scripts/generate_check_results.py` |
+| Full version history: final version, who approved or rejected and why | Version tabs and history timeline on each artwork |
+| Who it is waiting on and how long each step took | "Your turn" list, "Waiting on … · 2d 23h", "took 3h" in the history |
+| History can be trusted | Append-only, hash-chained audit log with a verify endpoint and a tamper test |
+| Upload an artwork it has not seen | Product identified from the artwork; `POST /api/check` or the Upload page |
+| A designer cannot approve their own artwork | 403 on the server (cards above, `test_uploader_cannot_approve_own_version`) |
 | Never ready to print without every human approval | Status changes only after the print vendor approves step 5 |
 | Every finding says which rule | `rule_id` is required on every finding; tested on all 13 artworks |
+| Rules vs AI, explained | [CHOICES.md](CHOICES.md) and [BUILD_LOG.md](BUILD_LOG.md) |
 
-## Run it
+---
 
-Backend (Python 3.11+, with Tesseract installed: `apt install tesseract-ocr` or `brew install tesseract`):
+## Run It (one command)
 
 ```bash
-cd backend
+git clone https://github.com/udayvimal/pilgrim-pack-artwork-checker.git && cd pilgrim-pack-artwork-checker
+docker compose up --build        # → http://localhost:8000 (app + Postgres, demo data loaded)
+```
+
+**No Docker?** Needs Python 3.11+, Node 18+ and [Tesseract](https://github.com/tesseract-ocr/tesseract) on `PATH`.
+
+```bash
+cd backend && python -m venv .venv && .venv/Scripts/activate   # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m app.seed --reset                  # demo users, 8 products, A01 to A12 with review history
-uvicorn app.main:app --port 8000            # API, docs at /docs
-python -m pytest -q                         # 25 tests
-python scripts/generate_check_results.py    # rewrites output/check_results.csv
+python -m app.seed --reset                                     # demo users, 8 products, A01 to A12
+cd ../frontend && npm install && npm run build
+cd ../backend && uvicorn app.main:app --port 8000              # → http://localhost:8000, docs at /docs
 ```
 
-Frontend:
+No API keys and no `.env` needed. Leave `DATABASE_URL` unset to use SQLite.
 
-```bash
-cd frontend
-npm install
-npm run dev        # http://localhost:5173, proxies /api to :8000
-npm run build      # or build once; FastAPI then serves it at http://localhost:8000
-```
+---
 
-Pick a demo user on the login screen. Each user has one role: designer, design lead, brand manager, regulatory, quality or print vendor. Switch users from the header to walk an artwork through every step. Login is a demo user picker, not real authentication (see BUILD_LOG).
+## API Reference
 
-### Docker (app + Postgres)
+Full interactive docs: **[/docs](https://backend-production-3a977714.up.railway.app/docs)**. Send `X-User-Id` to act as a demo user.
 
-```bash
-docker compose up --build    # http://localhost:8000
-```
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/health` | Liveness |
+| `GET` | `/api/users` · `/api/products` · `/api/rules` | Demo users, product master, rule sheet |
+| `GET` | `/api/artworks` | Every artwork: latest version, status, whose turn, problems |
+| `GET` | `/api/artworks/{id}` | Versions, findings with boxes, actions, timings |
+| `POST` | `/api/artworks` | New artwork: `code`, optional `product_code`, `file` |
+| `POST` | `/api/artworks/{id}/versions` | New version; restarts approval at step 1 |
+| `POST` | `/api/versions/{id}/decision` | `{decision: approve or reject, comment}` |
+| `GET` | `/api/versions/{id}/report.csv` · `.json` | Check report for that version |
+| `GET` | `/api/versions/{id}/image` | The uploaded artwork |
+| `POST` | `/api/check` | Check any image without storing it |
+| `GET` | `/api/audit` · `/api/audit/verify` | Audit events with hashes / recompute the chain |
+| `GET` | `/api/outbox` | Notifications sent to reviewers |
 
-The image installs Tesseract, builds the frontend and serves both from one container. The demo data is seeded only when the database is empty.
+---
 
-### Deploy
-
-**Railway (recommended, one service).** Push this repo, create a project from it, and add the Postgres plugin. Railway builds the Dockerfile and sets `PORT`. Set:
-
-```
-DATABASE_URL=${{Postgres.DATABASE_URL}}
-APP_URL=https://<your-app>.up.railway.app
-```
-
-The same URL serves the API and the frontend. Add a volume at `/app/backend/storage` so uploads survive redeploys.
-
-**Vercel frontend + Railway backend (optional).** Put the real Railway URL into `frontend/vercel.json`, then import the repo on Vercel with root directory `frontend`. `/api` calls are rewritten to Railway, so no CORS setup is needed.
-
-Environment variables are listed in [`.env.example`](.env.example).
-
-## Project layout
+## Project Structure
 
 ```
 backend/
-  app/checker/      OCR and rule engine
-  app/              API, models, workflow, audit, notifications, seed
+  app/checker/      ocr.py (Tesseract, panels, tiny text) · engine.py (every rule)
+  app/              main.py (API) · workflow.py (approval rules) · audit.py (hash chain) · notify.py
   rules/rules.yaml  every pattern, threshold and word list
-  data/             rules.md, product_master.csv, the 13 artworks
-  tests/            checker and workflow tests
-frontend/src/       React app
+  data/             rules.md · product_master.csv · 13 artworks (from the brief)
+  scripts/          generate_check_results.py · make_charts.py · screenshots.py
+  tests/            test_checker.py (13 artworks) · test_workflow.py (flow, permissions, tamper)
+frontend/src/       React: pages/ · components/ · api.ts · format.ts · types.ts
 output/             check_results.csv
-docs/               brief and screenshots
+docs/               brief.md · charts/ · screenshots/ · agent-guides/
 ```
+
+## Deployment
+
+**Live:** frontend on **Vercel**, API and OCR on **Railway** (Singapore), database on **Supabase** Postgres (Singapore) in its own `artwork` schema. `frontend/vercel.json` forwards `/api` to Railway, so there is no CORS setup. Details in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Quality Gates
+
+```bash
+cd backend  && python -m pytest -q               # → 25 passed
+cd backend  && ruff check app scripts tests
+cd frontend && npm run lint && npm run build
+```
+
+## Known Limitations
+
+- Login is a demo user picker (`X-User-Id`). Roles are enforced on the server, but there is no password or SSO.
+- Tables are created at startup; Alembic migrations come before real data.
+- Flat digital artwork only, not photos of printed packs.
+- The live backend runs on a Railway trial; it goes offline if the trial ends without a paid plan.
+
+<div align="center">
+
+**Built for the Pilgrim pack artwork checker assignment (Track 3).**
+
+</div>

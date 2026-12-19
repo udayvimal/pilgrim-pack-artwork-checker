@@ -10,9 +10,14 @@ const Notifications = () => {
   useEffect(() => { api<Message[]>("/api/outbox").then(setRows); }, []);
   return (
     <div>
-      <h1 className="text-xl font-semibold tracking-tight">Notifications</h1>
-      <p className="mt-1 text-sm text-zinc-500">Each reviewer is told the moment it is their turn. Sent by email when SMTP is configured, otherwise kept here.</p>
-      <div className="mt-6 card divide-y divide-zinc-100">
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Notifications</h1>
+          <p className="page-sub">Each reviewer is told the moment it is their turn. Sent by email when SMTP is configured, otherwise kept here.</p>
+        </div>
+      </div>
+      <div className="page-body">
+      <div className="card divide-y divide-zinc-100">
         {(rows ?? []).map((m) => (
           <div key={m.id} className="flex gap-4 px-4 py-3">
             <div className="w-40 shrink-0 text-xs text-zinc-500">{dateTime(m.at)}</div>
@@ -26,6 +31,7 @@ const Notifications = () => {
             </div>
           </div>
         ))}
+      </div>
       </div>
     </div>
   );

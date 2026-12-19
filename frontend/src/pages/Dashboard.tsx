@@ -40,11 +40,15 @@ const Dashboard = ({ user }: DashboardProps) => {
   });
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Artworks</h1>
+    <div>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Artworks</h1>
+          <p className="page-sub">{list.length} artworks · {myTurn.length} {isDesigner ? "sent back to you" : "waiting on you"}</p>
+        </div>
         {(isDesigner || user.role === "design_lead") && <Link to="/upload" className="btn-primary">Upload artwork</Link>}
       </div>
+      <div className="page-body">
 
       {error && <p className="text-sm text-red-700">{error}</p>}
 
@@ -114,6 +118,7 @@ const Dashboard = ({ user }: DashboardProps) => {
           </table>
         </div>
       </section>
+      </div>
     </div>
   );
 };
@@ -121,7 +126,7 @@ const Dashboard = ({ user }: DashboardProps) => {
 interface ProblemsProps { types: string[]; short?: boolean }
 
 const Problems = ({ types, short = false }: ProblemsProps) => {
-  if (types.length === 0) return <span className="text-sm text-accent-700">No problems</span>;
+  if (types.length === 0) return <span className="text-sm text-emerald-700">No problems</span>;
   const items = summariseProblems(types);
   if (short) return <span className="text-sm text-red-700">{items.length === 1 ? items[0] : `${types.length} problems`}</span>;
   return (
@@ -135,14 +140,14 @@ interface WhereProps { art: Artwork; user: User }
 
 const Where = ({ art, user }: WhereProps) => {
   const v = art.latest!;
-  if (v.status === "ready_to_print") return <span className="font-medium text-accent-700">Ready to print</span>;
+  if (v.status === "ready_to_print") return <span className="font-medium text-emerald-700">Ready to print</span>;
   if (v.status === "rejected") return <span className="text-red-700">Rejected, back with design</span>;
   const mine = v.waiting_on === user.role;
   return (
     <span className={mine ? "font-medium text-zinc-900" : "text-zinc-700"}>
       Waiting on {mine ? "you" : v.waiting_on_label}
       <span className="font-normal text-zinc-400"> · {duration(v.in_step_seconds)}</span>
-      {art.ready_version && <div className="text-xs text-accent-700">v{art.ready_version} is ready to print</div>}
+      {art.ready_version && <div className="text-xs text-emerald-700">v{art.ready_version} is ready to print</div>}
     </span>
   );
 };
