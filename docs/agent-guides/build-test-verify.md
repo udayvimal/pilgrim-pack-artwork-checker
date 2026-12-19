@@ -24,7 +24,7 @@ npm install
 | Frontend only | `cd frontend && npx tsc -b && npm run lint`, then `npm run build` |
 | Workflow, audit, API | `cd backend && python -m pytest -q tests/test_workflow.py` |
 | OCR, engine, `rules.yaml` | `python -m pytest -q tests/test_checker.py`, then `python scripts/generate_check_results.py` and `git diff output/check_results.csv` |
-| Anything before handing over | `ruff check app scripts tests`, `python -m pytest -q` (expect 25 passed), `npm run lint` and `npm run build` |
+| Anything before handing over | `ruff check app scripts tests`, `python -m pytest -q` (expect 35 passed), `npm run lint` and `npm run build` |
 | README evidence | `pip install -r requirements-dev.txt && python -m playwright install chromium`, then `python scripts/make_charts.py` and `python scripts/screenshots.py http://localhost:8000 <API_URL>` |
 
 `test_checker.py` runs OCR on all 13 artworks and takes about a minute.

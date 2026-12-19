@@ -8,7 +8,8 @@ flowchart LR
     V -->|/api rewrite| R[Railway, Singapore<br/>FastAPI + Tesseract]
     R -->|SQLAlchemy, pooler| S[(Supabase Postgres<br/>schema: artwork)]
     R --> F[(Railway volume<br/>artwork images)]
-    R -.->|SMTP if configured| M[Email]
+    R -.->|HTTPS after commit, retries| N[ntfy.sh<br/>push to reviewer]
+    R -.->|SMTP fallback| M[Email]
 ```
 
 | Part | Runs on | Holds |
@@ -26,7 +27,7 @@ Locally the same backend uses SQLite and also serves the built frontend, so one 
 app/main.py          HTTP layer: endpoints, response shapes, serves frontend/dist
 app/workflow.py      every workflow rule (upload, decide, supersede, ready to print)
 app/audit.py         append-only hash chain: record(), verify()
-app/notify.py        next reviewer / rejection messages: SMTP or in-app outbox
+app/notify.py        next reviewer / rejection messages: ntfy push (HTTP, retries), SMTP or outbox
 app/checker/ocr.py   image → words and lines with boxes and confidence
 app/checker/engine.py  lines + rules.yaml + product master → findings with rule ids
 rules/rules.yaml     every pattern, threshold and word list
