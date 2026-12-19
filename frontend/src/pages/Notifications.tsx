@@ -3,6 +3,11 @@ import { api } from "@/api";
 import { ROLE_LABELS, dateTime } from "@/format";
 import type { User } from "@/types";
 
+const CHANNEL_LABELS: Record<string, [string, string]> = {
+  ntfy: ["Pushed to phone (ntfy)", "Push pending or failed"],
+  email: ["Emailed", "Email failed"],
+};
+
 interface Message { id: number; at: string; to: User; subject: string; body: string; channel: string; delivered: boolean }
 
 const Notifications = () => {
@@ -27,7 +32,7 @@ const Notifications = () => {
             </div>
             <div className="w-48 shrink-0 text-right text-xs text-zinc-500">
               To {m.to.name} · {ROLE_LABELS[m.to.role]}
-              <div className="mt-0.5">{m.channel === "email" ? (m.delivered ? "Emailed" : "Email failed") : "In-app"}</div>
+              <div className="mt-0.5">{CHANNEL_LABELS[m.channel]?.[m.delivered ? 0 : 1] ?? "In-app"}</div>
             </div>
           </div>
         ))}
