@@ -44,7 +44,7 @@ const Dashboard = ({ user }: DashboardProps) => {
       <div className="page-head">
         <div>
           <h1 className="page-title">Artworks</h1>
-          <p className="page-sub">{list.length} artworks · {myTurn.length} {isDesigner ? "sent back to you" : "waiting on you"}</p>
+          <p className="page-sub">{artworks ? `${list.length} artworks · ${myTurn.length} ${isDesigner ? "sent back to you" : "waiting on you"}` : "Loading…"}</p>
         </div>
         {(isDesigner || user.role === "design_lead") && <Link to="/upload" className="btn-primary">Upload artwork</Link>}
       </div>
@@ -52,6 +52,9 @@ const Dashboard = ({ user }: DashboardProps) => {
 
       {error && <p className="text-sm text-red-700">{error}</p>}
 
+      {!artworks && !error && <p className="text-[13px] text-zinc-500">Loading artworks…</p>}
+      {artworks && (
+      <>
       <section>
         <h2 className="mb-2 text-sm font-semibold">
           {isDesigner ? "Sent back to you" : "Your turn to review"}{" "}
@@ -118,6 +121,8 @@ const Dashboard = ({ user }: DashboardProps) => {
           </table>
         </div>
       </section>
+      </>
+      )}
       </div>
     </div>
   );
