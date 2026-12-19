@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from . import audit, settings
 from .db import Base, engine, get_db
 from .models import Artwork, AuditEvent, Outbox, Product, User, Version, now
-from .workflow import STEP_LABELS, STEPS, WorkflowError, checker, decide, upload_version, waiting_on
+from .workflow import STEP_LABELS, STEPS, WorkflowError, checker, decide, upload_version, validate_image, waiting_on
 
 Base.metadata.create_all(engine)
 
@@ -130,6 +130,10 @@ def get_artwork(artwork_id: int, db: Session = Depends(get_db)):
 async def create_artwork(code: str = Form(...), product_code: str | None = Form(None), file: UploadFile = File(...),
                          user: User = Depends(current_user), db: Session = Depends(get_db)):
     code = code.strip().upper()
+    if not code:
+        raise HTTPException(400, "Give the artwork a code, for example A13.")
+    if product_code and not db.get(Product, product_code):
+        raise HTTPException(400, f"Unknown product code {product_code}.")
     if db.scalars(select(Artwork).where(Artwork.code == code)).first():
         raise HTTPException(409, f"Artwork {code} already exists. Upload a new version instead.")
     artwork = Artwork(code=code, product_code=product_code or None)
@@ -202,7 +206,9 @@ def report_csv(version_id: int, db: Session = Depends(get_db)):
 
 @app.post("/api/check")
 async def quick_check(file: UploadFile = File(...), product_code: str | None = Form(None)):
-    return checker().check_bytes(await file.read(), product_code or None).to_dict()
+    data = await file.read()
+    validate_image(data)
+    return checker().check_bytes(data, product_code or None).to_dict()
 
 
 @app.get("/api/audit")
