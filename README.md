@@ -38,6 +38,30 @@
 
 </div>
 
+## Contents
+
+**Start here**
+1. [The Problem and What This App Does](#the-problem-and-what-this-app-does)
+2. [Try It in 60 Seconds](#-try-it-in-60-seconds-live)
+3. [Test the Full Review](#test-the-full-review-about-3-minutes)
+
+**How it works and what it found**
+
+4. [How It Works](#how-it-works)
+5. [Results](#results)
+6. [Screenshots](#screenshots)
+7. [How Each Requirement Is Met](#how-each-requirement-is-met)
+8. [Live API: Real Responses](#live-api-real-responses)
+
+**For developers**
+
+9. [Run It](#run-it-one-command)
+10. [API Reference](#api-reference)
+11. [Project Structure](#project-structure)
+12. [Deployment](#deployment) · [Quality Gates](#quality-gates) · [Known Limitations](#known-limitations)
+
+---
+
 ## The Problem and What This App Does
 
 Before a pack goes to print, design, brand, regulatory, quality and the print vendor all check the artwork. Today that happens over WhatsApp and email.
