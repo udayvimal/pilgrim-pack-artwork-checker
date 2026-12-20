@@ -9,6 +9,7 @@
 ## ▶ [Open the live demo → pack-artwork-checker.vercel.app](https://pack-artwork-checker.vercel.app)
 
 [![Open the live demo](https://img.shields.io/badge/LIVE_DEMO-Open_the_app-4F46E5?style=for-the-badge)](https://pack-artwork-checker.vercel.app)
+[![Demo video](https://img.shields.io/badge/DEMO_VIDEO-Watch_4_min-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/Hq3MscDx5qs)
 [![API docs](https://img.shields.io/badge/API-Interactive_docs-16A34A?style=for-the-badge)](https://backend-production-3a977714.up.railway.app/docs)
 [![Real API responses](https://img.shields.io/badge/API-Real_responses-0EA5E9?style=for-the-badge)](#live-api-real-responses)
 
@@ -19,7 +20,7 @@
 [![React](https://img.shields.io/badge/React-19_+_Vite-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![Tesseract](https://img.shields.io/badge/OCR-Tesseract_5-5A5A5A?style=flat-square)](https://github.com/tesseract-ocr/tesseract)
 [![Postgres](https://img.shields.io/badge/DB-Supabase_Postgres-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Tests](https://img.shields.io/badge/pytest-25_passing-2ea44f?style=flat-square)](backend/tests)
+[![Tests](https://img.shields.io/badge/pytest-35_passing-2ea44f?style=flat-square)](backend/tests)
 [![No LLM](https://img.shields.io/badge/LLM_calls-none-71717A?style=flat-square)](CHOICES.md#1-checking-an-llm-reads-the-label--fixed-rules-plus-ocr)
 
 ### 🔗 Deliverable Links
@@ -27,6 +28,7 @@
 | | Link |
 |---|---|
 | 🌐 **Live App** | **[pack-artwork-checker.vercel.app](https://pack-artwork-checker.vercel.app)** |
+| 🎥 **Demo video** | **[youtu.be/Hq3MscDx5qs](https://youtu.be/Hq3MscDx5qs)** |
 | 📘 **API docs (Swagger)** | [backend-production-3a977714.up.railway.app/docs](https://backend-production-3a977714.up.railway.app/docs) |
 | 📄 **Required output** | [output/check_results.csv](output/check_results.csv) |
 | 📐 **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
@@ -36,7 +38,41 @@
 
 </div>
 
-### ⏱ Try it in 60 seconds (live)
+## Contents
+
+**Start here**
+1. [The Problem and What This App Does](#the-problem-and-what-this-app-does)
+2. [Try It in 60 Seconds](#-try-it-in-60-seconds-live)
+3. [Test the Full Review](#test-the-full-review-about-3-minutes)
+
+**How it works and what it found**
+
+4. [How It Works](#how-it-works)
+5. [Results](#results)
+6. [Screenshots](#screenshots)
+7. [How Each Requirement Is Met](#how-each-requirement-is-met)
+8. [Live API: Real Responses](#live-api-real-responses)
+
+**For developers**
+
+9. [Run It](#run-it-one-command)
+10. [API Reference](#api-reference)
+11. [Project Structure](#project-structure)
+12. [Deployment](#deployment) · [Quality Gates](#quality-gates) · [Known Limitations](#known-limitations)
+
+---
+
+## The Problem and What This App Does
+
+Before a pack goes to print, design, brand, regulatory, quality and the print vendor all check the artwork. Today that happens over WhatsApp and email.
+
+| Problem today | How the app fixes it |
+|---|---|
+| Labels are checked by eye, and one missing detail (MRP, net quantity, manufacturer address) can stop a whole batch | Every upload is checked against the rule sheet in about 1.5 s. Each problem is boxed on the artwork and names its rule |
+| Files get lost in chats, nobody knows which version is final or whose turn it is | One list of every artwork with its status, whose turn it is and for how long. Versions are kept in order, and only one can be ready to print |
+| Nobody can prove who approved what | Five approvals in a fixed order, enforced on the server, and a hash-chained audit log that shows if anyone edits the past |
+
+## ⏱ Try It in 60 Seconds (live)
 
 1. Open **[the live app](https://pack-artwork-checker.vercel.app)** → click **Neha Iyer (Regulatory)**. Every artwork's problems are listed in plain words.
 2. Open **A07** → the misspelt words are boxed on the artwork, each citing rule 2.2.
@@ -45,11 +81,43 @@
 
 > The first request after a quiet spell can take a few seconds.
 
+### Test the full review (about 3 minutes)
+
+This is the flow from the brief: upload v1, reject it, upload v2, approve it through every step.
+
+1. **Kabir Mehta (Designer)** → **Upload** → code `A20`, product **Detect from the artwork**, choose `backend/data/artworks/A02_Rosemary_Hair_Growth_Oil.png` → **Upload and check**. The wrong MRP is flagged (rule 1.3).
+2. **Switch** → **Riya Sharma (Design lead)** → open **A20** → **Reject** with a comment. It goes back to design.
+3. **Switch** → **Kabir Mehta** → open **A20** → **Upload new version** → choose `A02_v2_Rosemary_Hair_Growth_Oil.png`. It passes and restarts at step 1.
+4. Approve it in order as **Riya Sharma**, **Arjun Nair**, **Neha Iyer**, **Vikram Singh** and **PrintWorks Ltd**. After step 5 it shows **Ready to print**.
+5. Open **A20** to see both versions, who decided what and why, and how long each step took. Try approving as Kabir (the uploader) or out of turn: the server refuses.
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[Upload v1, v2 ...] --> B[OCR<br/>Tesseract, per panel]
+    B --> C[Rule engine<br/>rules.yaml + product master]
+    C --> D[Findings<br/>rule id, detail, box]
+    D --> E[Review<br/>5 steps in order]
+    E -->|reject + comment| A
+    E -->|all five approve| F[Ready to print]
+    E --> G[Audit log<br/>SHA-256 chain]
+    E -.->|your turn| N[ntfy.sh push<br/>HTTP, retries]
+```
+
+1. **Read** the artwork per panel, zooming into tiny text ([CHOICES §4](CHOICES.md)).
+2. **Check** every rule in `rules.md`, written as patterns and thresholds in [`rules.yaml`](backend/rules/rules.yaml). No LLM is involved ([why](CHOICES.md)).
+3. **Review** in order: design lead, brand manager, regulatory, quality, print vendor. Enforced on the server.
+4. **Notify** the next reviewer with a push through the [ntfy.sh](https://ntfy.sh) HTTP API. It is sent after the database commits, on a background thread, and retried on 429, 5xx or network errors. The result shows on the Notifications page.
+5. **Prove** it: every event is chained to the one before, and `/api/audit/verify` recomputes the chain.
+
 ---
 
 ## Results
 
-`python scripts/generate_check_results.py` on the 12 numbered artworks → [`output/check_results.csv`](output/check_results.csv).
+`cd backend && python scripts/generate_check_results.py` on the 12 numbered artworks → [`output/check_results.csv`](output/check_results.csv).
 
 <p align="center"><img src="docs/charts/problems_by_artwork.png" alt="Problems found per artwork, by rule section" width="760"></p>
 
@@ -94,6 +162,26 @@
 
 ---
 
+## How Each Requirement Is Met
+
+| The brief asks for | Where it is |
+|---|---|
+| Know within minutes if an artwork is safe to print, and what is wrong where | Check runs on upload in about 1.5 s; problems boxed on the image with the rule |
+| Export a check report for any artwork | **Download report** on every version: `GET /api/versions/{id}/report.csv` and `.json` |
+| `output/check_results.csv` (`artwork,error_type,detail`) | [output/check_results.csv](output/check_results.csv), regenerated by `scripts/generate_check_results.py` |
+| Full version history: final version, who approved or rejected and why | Version tabs and history timeline on each artwork |
+| Who it is waiting on and how long each step took | "Your turn" list, "Waiting on … · 2d 23h", "took 3h" in the history |
+| History can be trusted | Append-only, hash-chained audit log with a verify endpoint and a tamper test |
+| Upload an artwork it has not seen | Product identified from the artwork; `POST /api/check` or the Upload page |
+| A designer cannot approve their own artwork | 403 on the server (cards above, `test_uploader_cannot_approve_own_version`) |
+| Never ready to print without every human approval | Status changes only after the print vendor approves step 5 |
+| Every finding says which rule | `rule_id` is required on every finding; tested on all 13 artworks |
+| Rules vs AI, explained | [CHOICES.md](CHOICES.md) and [BUILD_LOG.md](BUILD_LOG.md) |
+| Real third-party integration over HTTP | ntfy.sh push notifications, with retries and backoff ([`app/notify.py`](backend/app/notify.py), `tests/test_integrations.py`) |
+| Bad input handled | Empty, oversized (413) or non-image uploads, blank codes and unknown products are rejected before anything is stored |
+
+---
+
 ## Live API: Real Responses
 
 Captured from the deployed API. Each card shows the exact request and what the server returned. Nothing here changes any data.
@@ -123,48 +211,6 @@ Captured from the deployed API. Each card shows the exact request and what the s
 <td><img src="docs/screenshots/api/override-no-reason.png" alt="Approve failed check without reason"></td>
 </tr>
 </table>
-
----
-
-## How It Works
-
-```mermaid
-flowchart LR
-    A[Upload v1, v2 ...] --> B[OCR<br/>Tesseract, per panel]
-    B --> C[Rule engine<br/>rules.yaml + product master]
-    C --> D[Findings<br/>rule id, detail, box]
-    D --> E[Review<br/>5 steps in order]
-    E -->|reject + comment| A
-    E -->|all five approve| F[Ready to print]
-    E --> G[Audit log<br/>SHA-256 chain]
-    E -.->|your turn| N[ntfy.sh push<br/>HTTP, retries]
-```
-
-1. **Read** the artwork per panel, zooming into tiny text ([CHOICES §4](CHOICES.md)).
-2. **Check** every rule in `rules.md`, written as patterns and thresholds in [`rules.yaml`](backend/rules/rules.yaml). No LLM is involved ([why](CHOICES.md)).
-3. **Review** in order: design lead, brand manager, regulatory, quality, print vendor. Enforced on the server.
-4. **Notify** the next reviewer with a push through the [ntfy.sh](https://ntfy.sh) HTTP API. It is sent after the database commits, on a background thread, and retried on 429, 5xx or network errors. The result shows on the Notifications page.
-5. **Prove** it: every event is chained to the one before, and `/api/audit/verify` recomputes the chain.
-
----
-
-## How Each Requirement Is Met
-
-| The brief asks for | Where it is |
-|---|---|
-| Know within minutes if an artwork is safe to print, and what is wrong where | Check runs on upload in about 1.5 s; problems boxed on the image with the rule |
-| Export a check report for any artwork | **Download report** on every version: `GET /api/versions/{id}/report.csv` and `.json` |
-| `output/check_results.csv` (`artwork,error_type,detail`) | [output/check_results.csv](output/check_results.csv), regenerated by `scripts/generate_check_results.py` |
-| Full version history: final version, who approved or rejected and why | Version tabs and history timeline on each artwork |
-| Who it is waiting on and how long each step took | "Your turn" list, "Waiting on … · 2d 23h", "took 3h" in the history |
-| History can be trusted | Append-only, hash-chained audit log with a verify endpoint and a tamper test |
-| Upload an artwork it has not seen | Product identified from the artwork; `POST /api/check` or the Upload page |
-| A designer cannot approve their own artwork | 403 on the server (cards above, `test_uploader_cannot_approve_own_version`) |
-| Never ready to print without every human approval | Status changes only after the print vendor approves step 5 |
-| Every finding says which rule | `rule_id` is required on every finding; tested on all 13 artworks |
-| Rules vs AI, explained | [CHOICES.md](CHOICES.md) and [BUILD_LOG.md](BUILD_LOG.md) |
-| Real third-party integration over HTTP | ntfy.sh push notifications, with retries and backoff ([`app/notify.py`](backend/app/notify.py), `tests/test_integrations.py`) |
-| Bad input handled | Empty, oversized (413) or non-image uploads, blank codes and unknown products are rejected before anything is stored |
 
 ---
 
