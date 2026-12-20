@@ -9,6 +9,7 @@
 ## ▶ [Open the live demo → pack-artwork-checker.vercel.app](https://pack-artwork-checker.vercel.app)
 
 [![Open the live demo](https://img.shields.io/badge/LIVE_DEMO-Open_the_app-4F46E5?style=for-the-badge)](https://pack-artwork-checker.vercel.app)
+[![Demo video](https://img.shields.io/badge/DEMO_VIDEO-Watch_4_min-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/Hq3MscDx5qs)
 [![API docs](https://img.shields.io/badge/API-Interactive_docs-16A34A?style=for-the-badge)](https://backend-production-3a977714.up.railway.app/docs)
 [![Real API responses](https://img.shields.io/badge/API-Real_responses-0EA5E9?style=for-the-badge)](#live-api-real-responses)
 
@@ -19,7 +20,7 @@
 [![React](https://img.shields.io/badge/React-19_+_Vite-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![Tesseract](https://img.shields.io/badge/OCR-Tesseract_5-5A5A5A?style=flat-square)](https://github.com/tesseract-ocr/tesseract)
 [![Postgres](https://img.shields.io/badge/DB-Supabase_Postgres-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Tests](https://img.shields.io/badge/pytest-25_passing-2ea44f?style=flat-square)](backend/tests)
+[![Tests](https://img.shields.io/badge/pytest-35_passing-2ea44f?style=flat-square)](backend/tests)
 [![No LLM](https://img.shields.io/badge/LLM_calls-none-71717A?style=flat-square)](CHOICES.md#1-checking-an-llm-reads-the-label--fixed-rules-plus-ocr)
 
 ### 🔗 Deliverable Links
@@ -27,6 +28,7 @@
 | | Link |
 |---|---|
 | 🌐 **Live App** | **[pack-artwork-checker.vercel.app](https://pack-artwork-checker.vercel.app)** |
+| 🎥 **Demo video** | **[youtu.be/Hq3MscDx5qs](https://youtu.be/Hq3MscDx5qs)** |
 | 📘 **API docs (Swagger)** | [backend-production-3a977714.up.railway.app/docs](https://backend-production-3a977714.up.railway.app/docs) |
 | 📄 **Required output** | [output/check_results.csv](output/check_results.csv) |
 | 📐 **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
